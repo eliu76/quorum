@@ -31,8 +31,11 @@ def test_template_uses_only_panel_markers(panel_id: str) -> None:
     assert h.source == "template"
     assert h.validate_against(panel) == []
     by = {p.name: p for p in h.populations}
-    assert "CD45+ leukocytes" in by
-    assert by["CD45+ leukocytes"].kind == "cells"
+    # S2 has no CD45 channel, so the template legitimately stops at singlets there.
+    assert ("CD45+ leukocytes" in by) == ("CD45" in panel.markers())
+    if "CD45" in panel.markers():
+        assert by["CD45+ leukocytes"].kind == "cells"
+        assert by["CD45+ leukocytes"].parent is not None
 
 
 def test_template_skips_missing_branch() -> None:
