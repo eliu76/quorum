@@ -1,0 +1,138 @@
+{
+  "panel_id": "S2",
+  "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10952450 (OMIP-090, Table 2 and Figure 1 legend)",
+  "populations": [
+    {
+      "name": "Live cells",
+      "parent": null,
+      "markers": {},
+      "kind": "viability"
+    },
+    {
+      "name": "CD3+CD4+ T cells",
+      "parent": "Live cells",
+      "markers": {
+        "CD3": "+",
+        "CD4": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Treg",
+      "parent": "CD3+CD4+ T cells",
+      "markers": {
+        "CD25": "hi",
+        "CD127": "lo"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Tconv",
+      "parent": "CD3+CD4+ T cells",
+      "markers": {
+        "CD25": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Naive",
+      "parent": "Tconv",
+      "markers": {
+        "CD45RA": "+",
+        "CCR7": "+",
+        "CD28": "+",
+        "CD95": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "TSCM",
+      "parent": "Tconv",
+      "markers": {
+        "CD45RA": "+",
+        "CCR7": "+",
+        "CD28": "+",
+        "CD95": "hi"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "TEMRA",
+      "parent": "Tconv",
+      "markers": {
+        "CD45RA": "+",
+        "CCR7": "-",
+        "CD28": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "TFH",
+      "parent": "Tconv",
+      "markers": {
+        "CD45RA": "-",
+        "CXCR5": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "TCM",
+      "parent": "Tconv",
+      "markers": {
+        "CD45RA": "-",
+        "CXCR5": "-",
+        "CCR7": "+",
+        "CD28": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "TTM",
+      "parent": "Tconv",
+      "markers": {
+        "CD45RA": "-",
+        "CXCR5": "-",
+        "CCR7": "-",
+        "CD28": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "TEM",
+      "parent": "Tconv",
+      "markers": {
+        "CD45RA": "-",
+        "CXCR5": "-",
+        "CCR7": "-",
+        "CD28": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Naive Treg",
+      "parent": "Treg",
+      "markers": {
+        "CD45RA": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Memory Treg",
+      "parent": "Treg",
+      "markers": {
+        "CD45RA": "-",
+        "CXCR5": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "TFR",
+      "parent": "Treg",
+      "markers": {
+        "CD45RA": "-",
+        "CXCR5": "+"
+      },
+      "kind": "cells"
+    }
+  ]
+}

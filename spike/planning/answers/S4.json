@@ -1,0 +1,282 @@
+{
+  "panel_id": "S4",
+  "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10760076 (Konecny et al., Table 2 and Figure 1A-K legends)",
+  "populations": [
+    {
+      "name": "Live cells",
+      "parent": null,
+      "markers": {},
+      "kind": "viability"
+    },
+    {
+      "name": "CD45+",
+      "parent": "Live cells",
+      "markers": {
+        "CD45": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "B cells",
+      "parent": "CD45+",
+      "markers": {
+        "CD19": "+",
+        "CD20": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "T cells",
+      "parent": "CD45+",
+      "markers": {
+        "CD3": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "gd T cells",
+      "parent": "T cells",
+      "markers": {
+        "TCRgd": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "alphabeta T cells",
+      "parent": "T cells",
+      "markers": {
+        "TCRgd": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "MAIT",
+      "parent": "alphabeta T cells",
+      "markers": {
+        "CD161": "+",
+        "Va7.2": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "iNKT",
+      "parent": "alphabeta T cells",
+      "markers": {
+        "Va24-Ja18": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD4 T cells",
+      "parent": "alphabeta T cells",
+      "markers": {
+        "CD4": "+",
+        "CD8": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD8 T cells",
+      "parent": "alphabeta T cells",
+      "markers": {
+        "CD8": "+",
+        "CD4": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Tregs",
+      "parent": "CD4 T cells",
+      "markers": {
+        "CD25": "hi",
+        "CD127": "lo"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD4 naive T",
+      "parent": "CD4 T cells",
+      "markers": {
+        "CD45RA": "+",
+        "CD45RO": "-",
+        "CCR7": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD4 memory T",
+      "parent": "CD4 T cells",
+      "markers": {
+        "CD45RA": "-",
+        "CD45RO": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD4 TRM",
+      "parent": "CD4 T cells",
+      "markers": {
+        "CD69": "+",
+        "CD103": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD8 naive T",
+      "parent": "CD8 T cells",
+      "markers": {
+        "CD45RA": "+",
+        "CD45RO": "-",
+        "CCR7": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD8 memory T",
+      "parent": "CD8 T cells",
+      "markers": {
+        "CD45RA": "-",
+        "CD45RO": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD8 TRM",
+      "parent": "CD8 T cells",
+      "markers": {
+        "CD69": "+",
+        "CD103": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "NK cells",
+      "parent": "CD45+",
+      "markers": {
+        "CD3": "-",
+        "CD56": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD16+ NK",
+      "parent": "NK cells",
+      "markers": {
+        "CD16": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD16- NK",
+      "parent": "NK cells",
+      "markers": {
+        "CD16": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Classical monocytes",
+      "parent": "CD45+",
+      "markers": {
+        "CD14": "+",
+        "CD16": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Intermediate monocytes",
+      "parent": "CD45+",
+      "markers": {
+        "CD14": "+",
+        "CD16": "lo"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Non-classical monocytes",
+      "parent": "CD45+",
+      "markers": {
+        "CD14": "-",
+        "CD16": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Lin- HLA-DR+",
+      "parent": "CD45+",
+      "markers": {
+        "CD3": "-",
+        "CD14": "-",
+        "CD16": "-",
+        "CD19": "-",
+        "CD56": "-",
+        "HLA-DR": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "pDC",
+      "parent": "Lin- HLA-DR+",
+      "markers": {
+        "CD303": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "cDC",
+      "parent": "Lin- HLA-DR+",
+      "markers": {
+        "CD11c": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "cDC1",
+      "parent": "cDC",
+      "markers": {
+        "CD141": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "cDC2",
+      "parent": "cDC",
+      "markers": {
+        "CD1c": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "DC3",
+      "parent": "cDC",
+      "markers": {
+        "CD163": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Basophils",
+      "parent": "CD45+",
+      "markers": {
+        "CD123": "+",
+        "FcepsilonR1": "+",
+        "HLA-DR": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "ILCs",
+      "parent": "CD45+",
+      "markers": {
+        "CD3": "-",
+        "CD14": "-",
+        "CD16": "-",
+        "CD19": "-",
+        "CD56": "-",
+        "CD2": "+",
+        "CD127": "+"
+      },
+      "kind": "cells"
+    }
+  ]
+}

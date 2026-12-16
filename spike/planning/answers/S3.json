@@ -1,0 +1,323 @@
+{
+  "panel_id": "S3",
+  "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10958279 (OMIP-101, Table 2 and Figure 1 legend)",
+  "populations": [
+    {
+      "name": "Singlets",
+      "parent": null,
+      "markers": {},
+      "kind": "singlets"
+    },
+    {
+      "name": "Leukocytes",
+      "parent": "Singlets",
+      "markers": {
+        "CD45": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Neutrophils",
+      "parent": "Leukocytes",
+      "markers": {
+        "CD66": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD66- cells",
+      "parent": "Leukocytes",
+      "markers": {
+        "CD66": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD33+ myeloid",
+      "parent": "CD66- cells",
+      "markers": {
+        "CD33": "+",
+        "CD19": "-",
+        "CD3": "-",
+        "CD56": "-",
+        "HLA-DR": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Classical monocytes",
+      "parent": "CD33+ myeloid",
+      "markers": {
+        "CD14": "+",
+        "CD16": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Intermediate monocytes",
+      "parent": "CD33+ myeloid",
+      "markers": {
+        "CD14": "+",
+        "CD16": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Non-classical monocytes",
+      "parent": "CD33+ myeloid",
+      "markers": {
+        "CD14": "-",
+        "CD16": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "mDC",
+      "parent": "CD33+ myeloid",
+      "markers": {
+        "CD14": "-",
+        "CD16": "-",
+        "CD11c": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD33- lymphocytes",
+      "parent": "CD66- cells",
+      "markers": {
+        "CD33": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "B cells",
+      "parent": "CD33- lymphocytes",
+      "markers": {
+        "CD3": "-",
+        "CD4": "-",
+        "CD56": "-",
+        "CD19": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Naive B cells",
+      "parent": "B cells",
+      "markers": {
+        "IgD": "+",
+        "CD27": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Memory B cells",
+      "parent": "B cells",
+      "markers": {
+        "IgD": "-",
+        "CD27": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Plasmablasts",
+      "parent": "B cells",
+      "markers": {
+        "CD38": "hi",
+        "CD27": "hi"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "NK cells",
+      "parent": "CD33- lymphocytes",
+      "markers": {
+        "CD3": "-",
+        "CD4": "-",
+        "CD19": "-",
+        "CD56": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD56bright NK",
+      "parent": "NK cells",
+      "markers": {
+        "CD56": "hi"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD56dim NK",
+      "parent": "NK cells",
+      "markers": {
+        "CD56": "lo"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "ILCs",
+      "parent": "CD33- lymphocytes",
+      "markers": {
+        "CD3": "-",
+        "CD4": "-",
+        "CD19": "-",
+        "CD16": "-",
+        "CD56": "-",
+        "CD127": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "T cells",
+      "parent": "CD33- lymphocytes",
+      "markers": {
+        "CD3": "+",
+        "CD19": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "gd T cells",
+      "parent": "T cells",
+      "markers": {
+        "TCRgd": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "gd T Vdelta2",
+      "parent": "gd T cells",
+      "markers": {
+        "Vdelta2": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "MAIT",
+      "parent": "T cells",
+      "markers": {
+        "TCRgd": "-",
+        "TRAV1.2": "+",
+        "CD161": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "NKT-like",
+      "parent": "T cells",
+      "markers": {
+        "TCRgd": "-",
+        "CD56": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Conventional T",
+      "parent": "T cells",
+      "markers": {
+        "TCRgd": "-",
+        "CD56": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD4 T cells",
+      "parent": "Conventional T",
+      "markers": {
+        "CD4": "+",
+        "CD8": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD8 T cells",
+      "parent": "Conventional T",
+      "markers": {
+        "CD4": "-",
+        "CD8": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "Double-positive T cells",
+      "parent": "Conventional T",
+      "markers": {
+        "CD4": "+",
+        "CD8": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD4 naive",
+      "parent": "CD4 T cells",
+      "markers": {
+        "CD45RA": "+",
+        "CCR7": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD4 central memory",
+      "parent": "CD4 T cells",
+      "markers": {
+        "CD45RA": "-",
+        "CCR7": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD4 effector memory",
+      "parent": "CD4 T cells",
+      "markers": {
+        "CD45RA": "-",
+        "CCR7": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD4 EMRA",
+      "parent": "CD4 T cells",
+      "markers": {
+        "CD45RA": "+",
+        "CCR7": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD8 naive",
+      "parent": "CD8 T cells",
+      "markers": {
+        "CD45RA": "+",
+        "CCR7": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD8 central memory",
+      "parent": "CD8 T cells",
+      "markers": {
+        "CD45RA": "-",
+        "CCR7": "+"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD8 effector memory",
+      "parent": "CD8 T cells",
+      "markers": {
+        "CD45RA": "-",
+        "CCR7": "-"
+      },
+      "kind": "cells"
+    },
+    {
+      "name": "CD8 EMRA",
+      "parent": "CD8 T cells",
+      "markers": {
+        "CD45RA": "+",
+        "CCR7": "-"
+      },
+      "kind": "cells"
+    }
+  ]
+}
