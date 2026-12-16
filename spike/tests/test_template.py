@@ -30,6 +30,9 @@ def test_template_uses_only_panel_markers(panel_id: str) -> None:
     h = template_hierarchy(panel)
     assert h.source == "template"
     assert h.validate_against(panel) == []
+    by = {p.name: p for p in h.populations}
+    assert "CD45+ leukocytes" in by
+    assert by["CD45+ leukocytes"].kind == "cells"
 
 
 def test_template_skips_missing_branch() -> None:
@@ -42,6 +45,9 @@ def test_template_skips_missing_branch() -> None:
 
 def test_template_t_cells() -> None:
     h = template_hierarchy(make_panel("CD45", "CD3", "CD4", "CD8"))
+    by = {p.name: p for p in h.populations}
+    assert by["CD4 T cells"].parent == "T cells"
+    assert by["CD8 T cells"].parent == "T cells"
     cums = [h.cumulative_markers(p.name) for p in h.populations]
     assert {"CD45": "+", "CD3": "+", "CD4": "+"} in cums
     assert {"CD45": "+", "CD3": "+", "CD8": "+"} in cums
