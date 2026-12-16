@@ -128,3 +128,28 @@ def test_s5_lin_expanded() -> None:
     assert "LIN" not in panel.markers()
     lin = {c.fluorochrome for c in panel.channels if c.antigen in ("CD19", "CD56")}
     assert lin == {"APC/Fire750"}
+
+
+def test_structural_and_off_panel_split_matches_validate_against() -> None:
+    from quorum_spike.schema import Channel, Hierarchy, Panel, Population
+
+    panel = Panel(
+        panel_id="T",
+        species="human",
+        tissue="x",
+        instrument="conventional",
+        channels=[Channel(antigen="CD3", fluorochrome=None, role="marker")],
+    )
+    h = Hierarchy(
+        panel_id="T",
+        source="x",
+        populations=[
+            Population(name="A", parent="Nope", markers={"CD3": "+", "ZZZ9": "+"}),
+        ],
+    )
+    assert h.off_panel_markers(panel) == ["ZZZ9"]
+    assert h.structural_problems(panel) == ["population 'A' has unknown parent 'Nope'"]
+    assert sorted(h.validate_against(panel)) == sorted(
+        h.structural_problems(panel)
+        + [f"population 'A' uses marker {m!r} not in panel" for m in ["ZZZ9"]]
+    )

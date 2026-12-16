@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
+import random
 import re
 import sys
 from dataclasses import dataclass, field
@@ -19,7 +19,6 @@ from quorum_spike.llama import (
     LlamaUnavailableError,
     load_pasted,
     plan_with_llama,
-    structural_problems,
 )
 from quorum_spike.prompt import render_prompt
 from quorum_spike.schema import Hierarchy, Panel
@@ -27,6 +26,7 @@ from quorum_spike.score import Score, score
 from quorum_spike.template import template_hierarchy
 
 DEFAULT_PLANNING = Path(__file__).resolve().parents[2] / "planning"
+SHUFFLE_SEED = 20261216
 LABELS = ("sensible", "partly", "not")
 PLANNERS = ("template", "local", "frontier")
 
@@ -108,10 +108,7 @@ class Run:
     messages: list[str]
     score: Score | None = None
 
-    @property
-    def item_id(self) -> str:
-        raw = f"{self.panel_id}|{self.planner}|{self.seed}".encode()
-        return hashlib.sha256(raw).hexdigest()[:8]
+    item_id: str = ""
 
 
 def _load_json_hierarchy(path: Path, panel: Panel, source: str) -> Hierarchy:
@@ -120,7 +117,7 @@ def _load_json_hierarchy(path: Path, panel: Panel, source: str) -> Hierarchy:
     except ValidationError as e:
         raise InvalidPlanError([str(e)]) from e
     h = h.model_copy(update={"panel_id": panel.panel_id, "source": source})
-    problems = structural_problems(h, panel)
+    problems = h.structural_problems(panel)
     if problems:
         raise InvalidPlanError(problems)
     return h
@@ -192,11 +189,38 @@ def parse_ratings(sheet: str) -> dict[str, str]:
     return ratings
 
 
+def assign_item_ids(planning: Path, runs: list[Run]) -> None:
+    """Give each rateable run an opaque id. Ids already in ``rating_key.json`` are kept (so
+    ratings survive re-runs); new ones are drawn from the seeded RNG."""
+    known: dict[tuple[str, str, int], str] = {}
+    key_file = planning / "rating_key.json"
+    if key_file.exists():
+        for item_id, v in json.loads(key_file.read_text("utf-8"))["items"].items():
+            known[(v["panel"], v["planner"], v["seed"])] = item_id
+    rng = random.Random(SHUFFLE_SEED)
+    used = set(known.values())
+    for r in sorted(runs, key=lambda r: (r.panel_id, r.planner, r.seed)):
+        ident = (r.panel_id, r.planner, r.seed)
+        if ident in known:
+            r.item_id = known[ident]
+            continue
+        item_id = f"{rng.getrandbits(32):08x}"
+        while item_id in used:
+            item_id = f"{rng.getrandbits(32):08x}"
+        used.add(item_id)
+        r.item_id = item_id
+
+
 def write_rating_sheet(
     planning: Path, runs: list[Run], panels: dict[str, Panel], ratings: dict[str, str]
 ) -> None:
-    rated = sorted((r for r in runs if r.hierarchy is not None), key=lambda r: r.item_id)
-    key = {r.item_id: {"panel": r.panel_id, "planner": r.planner, "seed": r.seed} for r in rated}
+    rated = sorted(
+        (r for r in runs if r.hierarchy is not None),
+        key=lambda r: (r.panel_id, r.planner, r.seed),
+    )
+    random.Random(SHUFFLE_SEED).shuffle(rated)
+    items = {r.item_id: {"panel": r.panel_id, "planner": r.planner, "seed": r.seed} for r in rated}
+    key = {"shuffle_seed": SHUFFLE_SEED, "items": items}
     parts = [
         "# Blind rating sheet\n",
         "Write one of `sensible`, `partly`, `not` after each `Rating:`. See RUBRIC.md.",
@@ -210,7 +234,7 @@ def write_rating_sheet(
         parts.extend(_tree_lines(r.hierarchy))
         parts.append(f"\nRating: {ratings.get(r.item_id, '')}".rstrip() + "\n")
     (planning / "rating_sheet.md").write_text("\n".join(parts), "utf-8")
-    (planning / "rating_key.json").write_text(json.dumps(key, indent=2, sort_keys=True), "utf-8")
+    (planning / "rating_key.json").write_text(json.dumps(key, indent=2), "utf-8")
 
 
 def _mean(xs: list[float]) -> float:
@@ -253,6 +277,17 @@ def write_results(
     planning: Path, runs: list[Run], panels: dict[str, Panel], ratings: dict[str, str]
 ) -> str:
     n_panels = len(panels)
+    waiting = sum(1 for r in runs if r.hierarchy is not None and r.item_id not in ratings)
+    if waiting:
+        total = sum(1 for r in runs if r.hierarchy is not None)
+        text = (
+            "# Phase 0 results\n\n"
+            f"Decision: pending ({total - waiting} of {total} items rated). The scores table "
+            "and decision rule appear after rating, so ratings stay blind to planner "
+            "identity. Rate `rating_sheet.md`, then run `pixi run spike-score` again.\n"
+        )
+        (planning / "results.md").write_text(text, "utf-8")
+        return text
     lines = [
         "# Phase 0 results",
         "",
@@ -328,6 +363,7 @@ def write_results(
 def cmd_score(planning: Path) -> int:
     panels = load_panels(planning)
     runs = collect_runs(planning, panels)
+    assign_item_ids(planning, runs)
     sheet = planning / "rating_sheet.md"
     ratings = parse_ratings(sheet.read_text("utf-8")) if sheet.exists() else {}
     write_rating_sheet(planning, runs, panels, ratings)

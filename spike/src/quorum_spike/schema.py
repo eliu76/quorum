@@ -81,21 +81,21 @@ class Hierarchy(BaseModel):
             merged.update(pop.markers)
         return merged
 
-    def validate_against(self, panel: Panel) -> list[str]:
-        """Return human-readable problems; empty list means valid."""
+    def structural_problems(self, panel: Panel) -> list[str]:
+        """Problems that make a hierarchy unusable (duplicate names, unknown parents, cycles).
+
+        Markers outside the panel are not structural; see ``off_panel_markers``.
+        """
+        del panel  # structure does not depend on the panel; kept for a uniform signature
         problems: list[str] = []
         names: set[str] = set()
         for p in self.populations:
             if p.name in names:
                 problems.append(f"duplicate population name: {p.name!r}")
             names.add(p.name)
-        known = panel.markers()
         for p in self.populations:
             if p.parent is not None and p.parent not in names:
                 problems.append(f"population {p.name!r} has unknown parent {p.parent!r}")
-            for m in p.markers:
-                if normalize_antigen(m) not in known:
-                    problems.append(f"population {p.name!r} uses marker {m!r} not in panel")
         by_name = self._by_name()
         for p in self.populations:
             seen = {p.name}
@@ -106,4 +106,21 @@ class Hierarchy(BaseModel):
                     break
                 seen.add(cur.name)
                 cur = by_name.get(cur.parent) if cur.parent is not None else None
+        return problems
+
+    def off_panel_markers(self, panel: Panel) -> list[str]:
+        """Sorted distinct marker names used by any population that are not in the panel."""
+        known = panel.markers()
+        return sorted(
+            {m for p in self.populations for m in p.markers if normalize_antigen(m) not in known}
+        )
+
+    def validate_against(self, panel: Panel) -> list[str]:
+        """Return human-readable problems; empty list means valid."""
+        problems = self.structural_problems(panel)
+        known = panel.markers()
+        for p in self.populations:
+            for m in p.markers:
+                if normalize_antigen(m) not in known:
+                    problems.append(f"population {p.name!r} uses marker {m!r} not in panel")
         return problems

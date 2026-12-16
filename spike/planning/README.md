@@ -55,3 +55,13 @@ Run `pixi run spike-score` again after rating; ratings are kept and the decision
   per-panel mean and in the "beats template" comparison.
 - A panel counts as "sensible" for a planner when a strict majority of its attempted runs
   are rated sensible; failed runs count as "not".
+
+## Notes
+
+- Until every item in `rating_sheet.md` is rated, `results.md` holds only a pending decision
+  line; the planner-labelled table appears after the last rating. Item ids are random tokens
+  and the order is a shuffle with the seed recorded in `rating_key.json` (`shuffle_seed`).
+- Blinding is partial: the template baseline has a recognisable shape, so a rater may guess
+  which items it produced.
+- A request that exceeds the 900 s timeout aborts the run with the unavailable-server error.
+  Seeds that already finished stay cached, so re-running `spike-local` resumes cheaply.
