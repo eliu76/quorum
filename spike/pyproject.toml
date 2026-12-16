@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quorum-spike"
+version = "0.0.1"
+description = "Quorum Phase 0 spike harness"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+dependencies = ["quorum-flow", "pydantic>=2", "pyyaml", "httpx"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"quorum_spike" = ["py.typed"]
