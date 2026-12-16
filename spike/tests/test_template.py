@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from quorum_spike.schema import Channel, Panel
+from quorum_spike.template import template_hierarchy
+
+PANELS = Path(__file__).resolve().parents[1] / "planning" / "panels"
+
+
+def make_panel(*antigens: str, viability: bool = False) -> Panel:
+    channels = [Channel(antigen=a, fluorochrome=None, role="marker") for a in antigens]
+    if viability:
+        channels.append(Channel(antigen=None, fluorochrome="LD", role="viability"))
+    return Panel(
+        panel_id="T",
+        species="human",
+        tissue="PBMC",
+        instrument="conventional",
+        channels=channels,
+    )
+
+
+@pytest.mark.parametrize("panel_id", ["S1", "S2", "S3", "S4", "S5"])
+def test_template_uses_only_panel_markers(panel_id: str) -> None:
+    panel = Panel.model_validate(json.loads((PANELS / f"{panel_id}.json").read_text("utf-8")))
+    h = template_hierarchy(panel)
+    assert h.source == "template"
+    assert h.validate_against(panel) == []
+
+
+def test_template_skips_missing_branch() -> None:
+    h = template_hierarchy(make_panel("CD45", "CD3", "CD4", "CD8", "CD19"))
+    names = {p.name for p in h.populations}
+    assert "NK cells" not in names
+    assert "CD16+ NK cells" not in names
+    assert "B cells" in names
+
+
+def test_template_t_cells() -> None:
+    h = template_hierarchy(make_panel("CD45", "CD3", "CD4", "CD8"))
+    cums = [h.cumulative_markers(p.name) for p in h.populations]
+    assert {"CD45": "+", "CD3": "+", "CD4": "+"} in cums
+    assert {"CD45": "+", "CD3": "+", "CD8": "+"} in cums
+
+
+def test_template_top_structure_and_alternatives() -> None:
+    h = template_hierarchy(make_panel("CD45", "CD20", "CD15", viability=True))
+    by = {p.name: p for p in h.populations}
+    assert by["Live cells"].kind == "viability" and by["Live cells"].parent is None
+    assert by["Singlets"].kind == "singlets" and by["Singlets"].parent == "Live cells"
+    assert by["B cells"].markers == {"CD20": "+"}
+    assert by["Granulocytes"].markers == {"CD15": "+"}
+
+
+def test_template_without_cd45_has_no_children() -> None:
+    h = template_hierarchy(make_panel("CD3", "CD4"))
+    assert [p.name for p in h.populations] == ["Singlets"]
