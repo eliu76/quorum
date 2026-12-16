@@ -20,4 +20,4 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["packages/quorum-flow/tests", "spike/tests"]
-addopts = "-ra"
+addopts = "-ra --import-mode=importlib"

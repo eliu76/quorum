@@ -1,0 +1,98 @@
+{
+  "panel_id": "S2",
+  "species": "human",
+  "tissue": "freshly isolated PBMC",
+  "instrument": "conventional",
+  "channels": [
+    {
+      "antigen": "CD3",
+      "fluorochrome": "AF 700",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD4",
+      "fluorochrome": "BUV 395",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD25",
+      "fluorochrome": "PE/CF594",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD127",
+      "fluorochrome": "BV 786",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD45RA",
+      "fluorochrome": "BUV 496",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD28",
+      "fluorochrome": "BV 711",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD95",
+      "fluorochrome": "BUV 737",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR3",
+      "fluorochrome": "BV 510",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR4",
+      "fluorochrome": "BV 605",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR5",
+      "fluorochrome": "PE/Cy7",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR6",
+      "fluorochrome": "APC",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR7",
+      "fluorochrome": "BV 421",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR10",
+      "fluorochrome": "PerCP/Cy5.5",
+      "role": "marker"
+    },
+    {
+      "antigen": "CXCR3",
+      "fluorochrome": "PE/Cy5",
+      "role": "marker"
+    },
+    {
+      "antigen": "CXCR5",
+      "fluorochrome": "PE",
+      "role": "marker"
+    },
+    {
+      "antigen": "Integrin beta7",
+      "fluorochrome": "BV 650",
+      "role": "marker"
+    },
+    {
+      "antigen": "CLA",
+      "fluorochrome": "FITC",
+      "role": "marker"
+    },
+    {
+      "antigen": null,
+      "fluorochrome": "Fixable Viability Stain 780",
+      "role": "viability"
+    }
+  ]
+}

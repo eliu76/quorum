@@ -1,0 +1,228 @@
+{
+  "panel_id": "S5",
+  "species": "human",
+  "tissue": "peripheral whole blood (heparin or EDTA), lysed and PFA-fixed",
+  "instrument": "conventional",
+  "channels": [
+    {
+      "antigen": "CD64",
+      "fluorochrome": "FITC",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD15",
+      "fluorochrome": "PerCP/Cy5.5",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD86",
+      "fluorochrome": "PE",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD11c",
+      "fluorochrome": "PE/CF594",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD123",
+      "fluorochrome": "PE/Cy7",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD16",
+      "fluorochrome": "APC",
+      "role": "marker"
+    },
+    {
+      "antigen": "HLA-DR",
+      "fluorochrome": "AF700",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD3",
+      "fluorochrome": "APC/Fire750",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD19",
+      "fluorochrome": "APC/Fire750",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD56",
+      "fluorochrome": "APC/Fire750",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD14",
+      "fluorochrome": "BV421",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD45",
+      "fluorochrome": "BV510",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD38",
+      "fluorochrome": "BV605",
+      "role": "marker"
+    },
+    {
+      "antigen": "Va7.2",
+      "fluorochrome": "FITC",
+      "role": "marker"
+    },
+    {
+      "antigen": "NKp46",
+      "fluorochrome": "PerCP/Cy5.5",
+      "role": "marker"
+    },
+    {
+      "antigen": "Vd2",
+      "fluorochrome": "PE",
+      "role": "marker"
+    },
+    {
+      "antigen": "NKG2D",
+      "fluorochrome": "PE/CF594",
+      "role": "marker"
+    },
+    {
+      "antigen": "TCRgd",
+      "fluorochrome": "APC",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD161",
+      "fluorochrome": "AF700",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD8",
+      "fluorochrome": "BV605",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR7",
+      "fluorochrome": "FITC",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD95",
+      "fluorochrome": "PE",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD25",
+      "fluorochrome": "PE/CF594",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD39",
+      "fluorochrome": "APC",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD45RA",
+      "fluorochrome": "AF700",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD4",
+      "fluorochrome": "APC/Fire750",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD127",
+      "fluorochrome": "BV421",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD85j",
+      "fluorochrome": "FITC",
+      "role": "marker"
+    },
+    {
+      "antigen": "PD-1",
+      "fluorochrome": "PE",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD69",
+      "fluorochrome": "PE/CF594",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD28",
+      "fluorochrome": "PE/Cy7",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD57",
+      "fluorochrome": "APC",
+      "role": "marker"
+    },
+    {
+      "antigen": "CXCR5",
+      "fluorochrome": "FITC",
+      "role": "marker"
+    },
+    {
+      "antigen": "ICOS",
+      "fluorochrome": "PE",
+      "role": "marker"
+    },
+    {
+      "antigen": "CXCR3",
+      "fluorochrome": "PE/Cy7",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR6",
+      "fluorochrome": "APC",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR4",
+      "fluorochrome": "BV421",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD21",
+      "fluorochrome": "FITC",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD20",
+      "fluorochrome": "PerCP/Cy5.5",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD24",
+      "fluorochrome": "PE",
+      "role": "marker"
+    },
+    {
+      "antigen": "IgD",
+      "fluorochrome": "PE/Cy7",
+      "role": "marker"
+    },
+    {
+      "antigen": "IgG",
+      "fluorochrome": "AF700",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD27",
+      "fluorochrome": "BV421",
+      "role": "marker"
+    },
+    {
+      "antigen": "IgM",
+      "fluorochrome": "BV605",
+      "role": "marker"
+    }
+  ]
+}

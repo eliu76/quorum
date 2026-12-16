@@ -1,0 +1,208 @@
+{
+  "panel_id": "S1",
+  "species": "human",
+  "tissue": "cryopreserved PBMC from healthy adults",
+  "instrument": "spectral",
+  "channels": [
+    {
+      "antigen": null,
+      "fluorochrome": "Live/Dead UV Blue",
+      "role": "viability"
+    },
+    {
+      "antigen": "CD45",
+      "fluorochrome": "PerCP",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD3",
+      "fluorochrome": "BV510",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD4",
+      "fluorochrome": "cFluor YG584",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD8",
+      "fluorochrome": "BUV805",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD25",
+      "fluorochrome": "PE-Alexa Fluor 700",
+      "role": "marker"
+    },
+    {
+      "antigen": "TCRgd",
+      "fluorochrome": "PerCP-eFluor 710",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD14",
+      "fluorochrome": "Spark Blue 550",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD16",
+      "fluorochrome": "BUV496",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD11c",
+      "fluorochrome": "eFluor 450",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD19",
+      "fluorochrome": "Spark NIR 685",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD20",
+      "fluorochrome": "Pacific Orange",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD24",
+      "fluorochrome": "PE-Alexa Fluor 610",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD39",
+      "fluorochrome": "BUV661",
+      "role": "marker"
+    },
+    {
+      "antigen": "IgD",
+      "fluorochrome": "BV480",
+      "role": "marker"
+    },
+    {
+      "antigen": "IgG",
+      "fluorochrome": "BV605",
+      "role": "marker"
+    },
+    {
+      "antigen": "IgM",
+      "fluorochrome": "BV570",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD141",
+      "fluorochrome": "BB515",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD1c",
+      "fluorochrome": "Alexa Fluor 647",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD123",
+      "fluorochrome": "Super Bright 436",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD2",
+      "fluorochrome": "PerCP-Cy5.5",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD56",
+      "fluorochrome": "BUV737",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR7",
+      "fluorochrome": "BV421",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD27",
+      "fluorochrome": "APC-H7",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD28",
+      "fluorochrome": "BV650",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD45RA",
+      "fluorochrome": "BUV395",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD95",
+      "fluorochrome": "PE-Cy5",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD127",
+      "fluorochrome": "APC-R700",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD337",
+      "fluorochrome": "PE-Dazzle594",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR6",
+      "fluorochrome": "BV711",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR5",
+      "fluorochrome": "BUV563",
+      "role": "marker"
+    },
+    {
+      "antigen": "CXCR5",
+      "fluorochrome": "BV750",
+      "role": "marker"
+    },
+    {
+      "antigen": "CXCR3",
+      "fluorochrome": "PE-Cy7",
+      "role": "marker"
+    },
+    {
+      "antigen": "HLA-DR",
+      "fluorochrome": "PE-Fire810",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD38",
+      "fluorochrome": "APC-Fire810",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD57",
+      "fluorochrome": "FITC",
+      "role": "marker"
+    },
+    {
+      "antigen": "PD-1",
+      "fluorochrome": "BV785",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD159a",
+      "fluorochrome": "APC",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD159c",
+      "fluorochrome": "PE",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD314",
+      "fluorochrome": "BUV615",
+      "role": "marker"
+    }
+  ]
+}

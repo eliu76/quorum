@@ -1,0 +1,148 @@
+{
+  "panel_id": "S3",
+  "species": "human",
+  "tissue": "venous whole blood (sodium heparin), cryopreserved and fixed",
+  "instrument": "conventional",
+  "channels": [
+    {
+      "antigen": "CD45",
+      "fluorochrome": "BV785",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD66",
+      "fluorochrome": "BV750",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD33",
+      "fluorochrome": "PE-Cy5",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD14",
+      "fluorochrome": "BB660",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD11c",
+      "fluorochrome": "BUV661",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD19",
+      "fluorochrome": "R718",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD56",
+      "fluorochrome": "BV711",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD127",
+      "fluorochrome": "PE-Cy5.5",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD3",
+      "fluorochrome": "BUV496",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD4",
+      "fluorochrome": "BV480",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD8",
+      "fluorochrome": "BV570",
+      "role": "marker"
+    },
+    {
+      "antigen": "TCRgd",
+      "fluorochrome": "BUV395",
+      "role": "marker"
+    },
+    {
+      "antigen": "TRAV1.2",
+      "fluorochrome": "PE",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD161",
+      "fluorochrome": "BV650",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD38",
+      "fluorochrome": "BB700",
+      "role": "marker"
+    },
+    {
+      "antigen": "HLA-DR",
+      "fluorochrome": "BUV563",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD32",
+      "fluorochrome": "BB630",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD16",
+      "fluorochrome": "BV605",
+      "role": "marker"
+    },
+    {
+      "antigen": "IgD",
+      "fluorochrome": "BUV737",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD27",
+      "fluorochrome": "BUV805",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD57",
+      "fluorochrome": "BB515",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD45RA",
+      "fluorochrome": "APC-eFluor 780",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR7",
+      "fluorochrome": "PE-CF594",
+      "role": "marker"
+    },
+    {
+      "antigen": "Vdelta2",
+      "fluorochrome": "BB790",
+      "role": "marker"
+    },
+    {
+      "antigen": "Perforin",
+      "fluorochrome": "BV421",
+      "role": "marker"
+    },
+    {
+      "antigen": "Granzyme B",
+      "fluorochrome": "AF647",
+      "role": "marker"
+    },
+    {
+      "antigen": "Ki67",
+      "fluorochrome": "PE-Cy7",
+      "role": "marker"
+    },
+    {
+      "antigen": null,
+      "fluorochrome": null,
+      "role": "time"
+    }
+  ]
+}

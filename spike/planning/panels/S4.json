@@ -1,0 +1,258 @@
+{
+  "panel_id": "S4",
+  "species": "human",
+  "tissue": "cryopreserved human PBMC",
+  "instrument": "spectral",
+  "channels": [
+    {
+      "antigen": "CD45RA",
+      "fluorochrome": "Spark UV 387",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD40",
+      "fluorochrome": "BUV395",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD3",
+      "fluorochrome": "BUV496",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD56",
+      "fluorochrome": "BUV563",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD2",
+      "fluorochrome": "Qdot 605",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD141",
+      "fluorochrome": "BUV615",
+      "role": "marker"
+    },
+    {
+      "antigen": "NKp46",
+      "fluorochrome": "Qdot 625",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD303",
+      "fluorochrome": "BUV661",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD86",
+      "fluorochrome": "BUV737",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD45",
+      "fluorochrome": "BUV805",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD161",
+      "fluorochrome": "BV421",
+      "role": "marker"
+    },
+    {
+      "antigen": "IgM",
+      "fluorochrome": "Super Bright 436",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD1c",
+      "fluorochrome": "Pacific Blue",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD28",
+      "fluorochrome": "BV480",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD19",
+      "fluorochrome": "AmCyan",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD11c",
+      "fluorochrome": "BV510",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD45RO",
+      "fluorochrome": "BV570",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR7",
+      "fluorochrome": "BV605",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD69",
+      "fluorochrome": "BV650",
+      "role": "marker"
+    },
+    {
+      "antigen": "FcepsilonR1",
+      "fluorochrome": "BV711",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD103",
+      "fluorochrome": "BV750",
+      "role": "marker"
+    },
+    {
+      "antigen": "CCR4",
+      "fluorochrome": "BV786",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD25",
+      "fluorochrome": "BB515",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD14",
+      "fluorochrome": "RB545",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD8",
+      "fluorochrome": "NovaFluor Blue 555",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD4",
+      "fluorochrome": "NovaFluor Blue 585",
+      "role": "marker"
+    },
+    {
+      "antigen": "BTLA",
+      "fluorochrome": "RB613",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD27",
+      "fluorochrome": "BB660",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD11b",
+      "fluorochrome": "PerCP",
+      "role": "marker"
+    },
+    {
+      "antigen": "IgG",
+      "fluorochrome": "BB700",
+      "role": "marker"
+    },
+    {
+      "antigen": "TCRgd",
+      "fluorochrome": "RB705",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD127",
+      "fluorochrome": "RB744",
+      "role": "marker"
+    },
+    {
+      "antigen": "TIGIT",
+      "fluorochrome": "RB780",
+      "role": "marker"
+    },
+    {
+      "antigen": "IgD",
+      "fluorochrome": "PerCP-Fire 806",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD57",
+      "fluorochrome": "PE",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD20",
+      "fluorochrome": "Spark YG 593",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD24",
+      "fluorochrome": "PE-AF610",
+      "role": "marker"
+    },
+    {
+      "antigen": "CXCR3",
+      "fluorochrome": "PE-Fire 640",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD123",
+      "fluorochrome": "PE-Cy5",
+      "role": "marker"
+    },
+    {
+      "antigen": "ICOS",
+      "fluorochrome": "PE-Cy5.5",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD16",
+      "fluorochrome": "PE-AF700",
+      "role": "marker"
+    },
+    {
+      "antigen": "PD-1",
+      "fluorochrome": "PE-Cy7",
+      "role": "marker"
+    },
+    {
+      "antigen": "HLA-DR",
+      "fluorochrome": "PE-Fire 810",
+      "role": "marker"
+    },
+    {
+      "antigen": "Va24-Ja18",
+      "fluorochrome": "APC",
+      "role": "marker"
+    },
+    {
+      "antigen": "Va7.2",
+      "fluorochrome": "AF647",
+      "role": "marker"
+    },
+    {
+      "antigen": "KLRG1",
+      "fluorochrome": "Spark NIR 685",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD39",
+      "fluorochrome": "R718",
+      "role": "marker"
+    },
+    {
+      "antigen": null,
+      "fluorochrome": "Zombie-NIR",
+      "role": "viability"
+    },
+    {
+      "antigen": "CD163",
+      "fluorochrome": "APC-Cy7",
+      "role": "marker"
+    },
+    {
+      "antigen": "CD38",
+      "fluorochrome": "APC-Fire 810",
+      "role": "marker"
+    }
+  ]
+}
