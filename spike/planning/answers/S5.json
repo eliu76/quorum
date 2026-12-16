@@ -349,14 +349,6 @@
       "kind": "cells"
     },
     {
-      "name": "Tconv",
-      "parent": "CD4 T cells",
-      "markers": {
-        "CD25": "-"
-      },
-      "kind": "cells"
-    },
-    {
       "name": "Treg",
       "parent": "CD4 T cells",
       "markers": {
@@ -478,8 +470,10 @@
     },
     {
       "name": "Plasmablasts/plasma cells",
-      "parent": "Class-switched memory B",
+      "parent": "CD27+ memory B",
       "markers": {
+        "IgD": "-",
+        "IgM": "-",
         "CD38": "hi",
         "CD20": "-"
       },

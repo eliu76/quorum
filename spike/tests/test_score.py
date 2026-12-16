@@ -169,3 +169,43 @@ def test_answer_key_valid_and_sane(panel_id: str) -> None:
     assert 0.0 <= t.recovered <= 1.0
     assert 0.0 <= t.edge_agreement <= 1.0
     assert t.invented_markers == []
+
+
+def test_edge_credited_through_unmatched_intermediate_pred_gate() -> None:
+    truth = hier(
+        "t",
+        pop("R", None, {"CD45": "+"}),
+        pop("T", "R", {"CD3": "+"}),
+        pop("CD4 T", "T", {"CD4": "+"}),
+    )
+    pred = hier(
+        "p",
+        pop("R", None, {"CD45": "+"}),
+        pop("Extra", "R", {}),  # unmatched cells gate between R and T
+        pop("T", "Extra", {"CD3": "+"}),
+        pop("CD4 T", "T", {"CD4": "+"}),
+    )
+    s = score(pred, truth, PANEL)
+    assert s.recovered == 1.0
+    assert s.edge_agreement == 1.0
+    assert s.n_pred_unmatched == 1
+
+
+def test_edge_not_credited_under_different_matched_population() -> None:
+    truth = hier(
+        "t",
+        pop("R", None, {"CD45": "+"}),
+        pop("A", "R", {"CD3": "+"}),
+        pop("B", "R", {"CD19": "+"}),
+        pop("C", "A", {"CD4": "+", "CD19": "+"}),
+    )
+    pred = hier(
+        "p",
+        pop("R", None, {"CD45": "+"}),
+        pop("A", "R", {"CD3": "+"}),
+        pop("B", "R", {"CD19": "+"}),
+        pop("C", "B", {"CD3": "+", "CD4": "+"}),
+    )
+    s = score(pred, truth, PANEL)
+    assert s.recovered == 1.0
+    assert s.edge_agreement == pytest.approx(2 / 3)

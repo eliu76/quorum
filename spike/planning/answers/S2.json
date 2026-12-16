@@ -27,16 +27,8 @@
       "kind": "cells"
     },
     {
-      "name": "Tconv",
-      "parent": "CD3+CD4+ T cells",
-      "markers": {
-        "CD25": "-"
-      },
-      "kind": "cells"
-    },
-    {
       "name": "Naive",
-      "parent": "Tconv",
+      "parent": "CD3+CD4+ T cells",
       "markers": {
         "CD45RA": "+",
         "CCR7": "+",
@@ -47,7 +39,7 @@
     },
     {
       "name": "TSCM",
-      "parent": "Tconv",
+      "parent": "CD3+CD4+ T cells",
       "markers": {
         "CD45RA": "+",
         "CCR7": "+",
@@ -58,7 +50,7 @@
     },
     {
       "name": "TEMRA",
-      "parent": "Tconv",
+      "parent": "CD3+CD4+ T cells",
       "markers": {
         "CD45RA": "+",
         "CCR7": "-",
@@ -68,7 +60,7 @@
     },
     {
       "name": "TFH",
-      "parent": "Tconv",
+      "parent": "CD3+CD4+ T cells",
       "markers": {
         "CD45RA": "-",
         "CXCR5": "+"
@@ -77,7 +69,7 @@
     },
     {
       "name": "TCM",
-      "parent": "Tconv",
+      "parent": "CD3+CD4+ T cells",
       "markers": {
         "CD45RA": "-",
         "CXCR5": "-",
@@ -88,7 +80,7 @@
     },
     {
       "name": "TTM",
-      "parent": "Tconv",
+      "parent": "CD3+CD4+ T cells",
       "markers": {
         "CD45RA": "-",
         "CXCR5": "-",
@@ -99,7 +91,7 @@
     },
     {
       "name": "TEM",
-      "parent": "Tconv",
+      "parent": "CD3+CD4+ T cells",
       "markers": {
         "CD45RA": "-",
         "CXCR5": "-",

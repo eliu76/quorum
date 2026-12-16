@@ -64,14 +64,17 @@ def match_populations(pred: Hierarchy, truth: Hierarchy) -> dict[str, str | None
     return result
 
 
-def _cell_parent(h: Hierarchy, name: str) -> str | None:
-    """Nearest ``cells``-kind proper ancestor of ``name`` (None if there is none)."""
+def _cell_parent(h: Hierarchy, name: str, among: set[str] | None = None) -> str | None:
+    """Nearest ``cells``-kind proper ancestor of ``name`` (None if there is none).
+
+    With ``among``, only ancestors whose name is in that set qualify.
+    """
     by_name = {p.name: p for p in h.populations}
     seen = {name}
     cur = by_name.get(name)
     cur = by_name.get(cur.parent) if cur is not None and cur.parent is not None else None
     while cur is not None and cur.name not in seen:
-        if cur.kind == "cells":
+        if cur.kind == "cells" and (among is None or cur.name in among):
             return cur.name
         seen.add(cur.name)
         cur = by_name.get(cur.parent) if cur.parent is not None else None
@@ -84,6 +87,7 @@ def score(pred: Hierarchy, truth: Hierarchy, panel: Panel) -> Score:
     matched = {t: p for t, p in matches.items() if p is not None}
     recovered = len(matched) / n_truth if n_truth else 0.0
 
+    matched_preds = set(matched.values())
     n_edges = 0
     n_agree = 0
     for tname in matches:
@@ -92,7 +96,11 @@ def score(pred: Hierarchy, truth: Hierarchy, panel: Panel) -> Score:
             continue
         n_edges += 1
         pchild, pparent = matched.get(tname), matched.get(tparent)
-        if pchild is not None and pparent is not None and _cell_parent(pred, pchild) == pparent:
+        if (
+            pchild is not None
+            and pparent is not None
+            and _cell_parent(pred, pchild, matched_preds) == pparent
+        ):
             n_agree += 1
     edge_agreement = n_agree / n_edges if n_edges else 0.0
 
@@ -100,7 +108,7 @@ def score(pred: Hierarchy, truth: Hierarchy, panel: Panel) -> Score:
     invented = sorted(
         {m for p in pred.populations for m in p.markers if normalize_antigen(m) not in known}
     )
-    n_pred_unmatched = sum(1 for n in _cell_names(pred) if n not in set(matched.values()))
+    n_pred_unmatched = sum(1 for n in _cell_names(pred) if n not in matched_preds)
     return Score(
         panel_id=pred.panel_id,
         source=pred.source,

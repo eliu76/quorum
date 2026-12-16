@@ -179,7 +179,7 @@
       "parent": "CD45+",
       "markers": {
         "CD14": "+",
-        "CD16": "+"
+        "CD16": "-"
       },
       "kind": "cells"
     },
