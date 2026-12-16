@@ -10,3 +10,8 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+
+# Phase 0 spike run artifacts
+spike/planning/cache/
+spike/planning/runs/
+spike/planning/prompts/
