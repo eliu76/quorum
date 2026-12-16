@@ -1,0 +1,35 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-12-15-phase-0-1.md
+
+Spec: docs/superpowers/specs/2026-12-15-phase-0-1-design.md
+Branch: phase-0-1
+Roles: manager = controller session; planner = pre-flight subagent; builders = implementer subagents (haiku for mechanical, sonnet for integration); reviewers = task reviewers (sonnet) + final whole-branch reviewer (opus).
+
+## Pre-flight (planner subagent)
+Full table: preflight.md (62 pair rows, 17 task rows, 29 findings F1–F29).
+Ruling: accept all 29 planner rulings in preflight.md as binding amendments to the plan — they fix real API mismatches verified against FlowKit 1.3.2/FlowIO 1.4.0 — cost if wrong: rework in the affected task, caught by task review.
+Ruling: F22 — manager amended the spec now (real-data check uses published population files; float32 fixtures) instead of deferring to Task 17 — keeps the binding spec consistent before build — cost if wrong: one spec edit to revert; user told at the end.
+Ruling: F28 — experts.md is already committed (commit 480fc59, before the template); builders of Tasks 2–3 are instructed not to open it, and the Task 3 report records the template commit hash — the file in git cannot be un-committed without rewriting pushed history — cost if wrong: weaker "template before key" evidence, stated openly in results.
+Ruling: F18 — git repo, remote and branch phase-0-1 already exist; Task 1 skips git init.
+Task 1: complete (commits 98dc9e0..862522b, review clean; minors deferred: CI permissions block, flowkit pin ~=1.3.0, license-files for publishing, pytest --import-mode=importlib before Task 16)
+Ruling: ⚠️ pixi.toml/CI/Py3.10 unverifiable here — first GitHub Actions run on phase-0-1 is the check; manager inspects it after Task 2 — cost if wrong: CI red, fixed in a follow-up commit.
+Note T2: antigen naming uses first-listed names (CD337, CD159a, BTLA, CCR7, TCRgd); S2 instrument set 'conventional' (not stated in paper). Ruling for Task 4: answer keys must use the same antigen names as panels S*.json (add aliases in the answer key, not in the scorer) — cost if wrong: false misses in scoring.
+Task 2: complete (commits 862522b..715c635, review clean; minors: delta alias Vδ/Vdelta/Vd -> carried to Task 4 answer keys and Task 8 normalize parity; S2 instrument guessed conventional)
+Ruling: Task 3 template uses the panel's own antigen spellings via normalize_antigen; Task 4 answer keys must spell antigens exactly as S*.json does — cost if wrong: false misses.
+Task 3 review: Needs fixes (Important: no RED evidence). Minors folded into fix: weak tests strengthened.
+Task 3 fix round 1: RED via stub (7 fail) + stronger tests (5378eec, 7026d1c).
+Ruling: template treats the CD45 node as transparent when CD45 is absent (children re-parent to Singlets/Live) — S2 collapsing to Singlets-only would make the baseline artificially weak and bias the go/reshape decision toward the LLM — cost if wrong: baseline slightly over-credited on no-CD45 panels.
+Task 3 fix round 2: transparent CD45 (f7916bd).
+Task 3: minor (deferred): NK requires CD3 in panel by spec rule.
+Task 3 re-review: all addressed. Task 3: minor (deferred): S2 reparent test accepts {Singlets, Live cells}; could pin to Singlets.
+Task 3: complete (commits 715c635..f7916bd, review clean after 2 fix rounds)
+Task 4 review: Needs fixes (Important: S4 classical monocytes CD16+).
+Ruling: edges credited when matched pred parent is the nearest MATCHED cells ancestor of the matched child — spec says "Edges match when both endpoints match"; stricter rule penalized harmless intermediate gates — cost if wrong: edge metric slightly lenient.
+Ruling: Tconv in S2/S5 keys does not require CD25 (source says CD25-/+); S5 plasmablasts re-parented per experts.md:94 — fairness of the go/reshape decision — cost if wrong: small recall shifts in two keys.
+Task 4 fix round 1: f688e5f.
+Task 4: complete (commits f7916bd..f688e5f, review clean after 1 fix round)
+Ruling: off-panel markers are scored as invented (not failed seeds); structural errors stay failed seeds — spec requires a hallucination metric — cost if wrong: none material. Choices kept: failed run = 0 recovered; sensible = strict majority of attempted runs.
+Task 5 review: Needs fixes (blind rating: no recorded shuffle seed; results.md leaks labels pre-rating). Fix round 1: 7d2286e.
+Task 5: minor (deferred): legacy flat rating_key.json raises KeyError (no pre-fix runs exist).
+Task 5: complete (commits f688e5f..7d2286e, review clean after 1 fix round)
+Task 6 notes for Task 7: missing_keywords.fcs raises raw KeyError in FlowKit -> loader maps to named error; empty.fcs loads with 0 events -> EmptySampleError check.
+Task 6: built (6e7dea2), review IN PROGRESS at session-limit handoff — resume by re-running the Task 6 review (base 7d2286e, head 6e7dea2) before dispatching Task 7.
