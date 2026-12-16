@@ -1,6 +1,6 @@
 # Quorum Phase 0–1 design
 
-Status: draft for approval · 2026-12-15
+Status: approved · 2026-12-15
 
 ## Intent
 
@@ -137,7 +137,7 @@ quorum/
   averaged over seeds; ties do not count. Go (full planner) if the local model is sensible on at
   least 3 of 5 studies and beats the baseline. Otherwise reshape per Approach A and bring the
   coding pack forward per Approach B. If the frontier model passes and the local model does not,
-  see the open question below.
+  escalate per Model escalation below.
 
 ### Phase 1
 
@@ -172,11 +172,13 @@ quorum/
   events, missing keywords, truncated files, odd bit widths) and checked in; no real data in CI.
 - CI on GitHub Actions: lint (ruff), types (mypy strict on core), tests, zero model calls.
 
-## Open question for the user
+## Model escalation (decided by the user)
 
-If the free frontier model plans sensibly and the local model does not, may Quorum's planning
-step use a free-tier hosted model (one call per panel, recorded and replayable, but subject to
-rate limits and terms that can change)? Yes keeps the full planner; no means Approach A.
+Start with the local model. If its plans prove unsatisfactory (fails the decision rule, or
+scores badly on the verifiers in later phases), move up to a free-tier hosted model for the
+planning step only: one call per panel, every response recorded and replayable. Local stays the
+default, and Quorum must still run fully offline in reduced mode (LLM names and orders a
+template) when no hosted model is available.
 
 ## Left to the builder
 
