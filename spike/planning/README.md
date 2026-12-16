@@ -23,8 +23,10 @@ seed and temperature, so a re-run costs nothing):
     pixi run spike-local --model qwen3.5-9b --seeds 3
 
 If the server is not running you get one error naming `http://localhost:8080`. Use
-`--base-url` for another address. An invalid plan (unknown parent, marker not in the panel,
-cycle) is recorded in `spike/planning/runs/local/S*_seed*.failed.json` and the next seed runs.
+`--base-url` for another address. A structurally invalid plan (bad JSON, schema violation, unknown parent, cycle, duplicate
+name) is recorded in `spike/planning/runs/local/S*_seed*.failed.json` and the next seed runs. A plan that only uses a marker
+not in the panel is still scored: the marker is listed as invented and that population cannot
+match an expert population.
 
 ## 3. Frontier model (by hand)
 
@@ -46,3 +48,10 @@ Writes into `spike/planning/`:
 
 Run `pixi run spike-score` again after rating; ratings are kept and the decision line in
 `results.md` goes from `pending` to `GO` or `RESHAPE`.
+
+## Scoring choices
+
+- A failed run (structurally invalid plan, unreadable paste) counts as 0 recovered in the
+  per-panel mean and in the "beats template" comparison.
+- A panel counts as "sensible" for a planner when a strict majority of its attempted runs
+  are rated sensible; failed runs count as "not".

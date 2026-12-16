@@ -19,6 +19,7 @@ from quorum_spike.llama import (
     LlamaUnavailableError,
     load_pasted,
     plan_with_llama,
+    structural_problems,
 )
 from quorum_spike.prompt import render_prompt
 from quorum_spike.schema import Hierarchy, Panel
@@ -119,7 +120,7 @@ def _load_json_hierarchy(path: Path, panel: Panel, source: str) -> Hierarchy:
     except ValidationError as e:
         raise InvalidPlanError([str(e)]) from e
     h = h.model_copy(update={"panel_id": panel.panel_id, "source": source})
-    problems = h.validate_against(panel)
+    problems = structural_problems(h, panel)
     if problems:
         raise InvalidPlanError(problems)
     return h
@@ -260,7 +261,7 @@ def write_results(
         "as not).",
         "",
         "| Panel | Planner | Valid/attempted | Recovered | Edge agreement | "
-        "Invented markers | Unmatched populations | Rated sensible |",
+        "Invented markers (names) | Unmatched populations | Rated sensible |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for pid in panels:
@@ -272,13 +273,14 @@ def write_results(
             scores = [r.score for r in ok if r.score is not None]
             rec = _mean([s.recovered for s in scores] + [0.0] * (len(rs) - len(ok)))
             edge = _mean([s.edge_agreement for s in scores] + [0.0] * (len(rs) - len(ok)))
-            inv = _mean([float(len(s.invented_markers)) for s in scores])
+            names = sorted({m for s in scores for m in s.invented_markers})
+            inv = ", ".join(names) if names else "0"
             unm = _mean([float(s.n_pred_unmatched) for s in scores])
             good = sum(1 for r in rs if ratings.get(r.item_id) == "sensible")
             n_rated = sum(1 for r in rs if r.item_id in ratings)
             lines.append(
                 f"| {pid} | {planner} | {len(ok)}/{len(rs)} | {rec:.2f} | {edge:.2f} | "
-                f"{inv:.2f} | {unm:.2f} | {good}/{n_rated} rated |"
+                f"{inv} | {unm:.2f} | {good}/{n_rated} rated |"
             )
     failures = [r for r in runs if r.hierarchy is None]
     if failures:

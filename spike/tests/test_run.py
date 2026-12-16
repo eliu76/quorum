@@ -177,3 +177,39 @@ def test_failed_pasted_response_is_reported_not_fatal(planning: Path) -> None:
     assert main(["score", "--planning-dir", str(planning)]) == 0
     results = (planning / "results.md").read_text("utf-8")
     assert "S1" in results and "invalid" in results.lower()
+
+
+def test_off_panel_marker_is_scored_and_reported(planning: Path) -> None:
+    panel = load_panel(planning, "S1")
+    h = template_hierarchy(panel)
+    pops = list(h.populations)
+    victim = next(p for p in pops if p.kind == "cells")
+    pops[pops.index(victim)] = victim.model_copy(
+        update={"markers": {**victim.markers, "NOTAMARKER": "+"}}
+    )
+    out = planning / "runs" / "local"
+    out.mkdir(parents=True)
+    (out / "S1_seed1.json").write_text(
+        h.model_copy(update={"populations": pops}).model_dump_json(), "utf-8"
+    )
+    assert main(["score", "--planning-dir", str(planning)]) == 0
+    results = (planning / "results.md").read_text("utf-8")
+    row = next(ln for ln in results.splitlines() if ln.startswith("| S1 | local |"))
+    assert "1/1" in row  # valid, not a failed seed
+    assert "NOTAMARKER" in results
+    assert "Failed runs" not in results
+
+
+def test_unknown_parent_in_saved_run_is_still_failed(planning: Path) -> None:
+    panel = load_panel(planning, "S1")
+    h = template_hierarchy(panel)
+    pops = list(h.populations)
+    pops[1] = pops[1].model_copy(update={"parent": "Nowhere"})
+    out = planning / "runs" / "local"
+    out.mkdir(parents=True)
+    (out / "S1_seed1.json").write_text(
+        h.model_copy(update={"populations": pops}).model_dump_json(), "utf-8"
+    )
+    main(["score", "--planning-dir", str(planning)])
+    results = (planning / "results.md").read_text("utf-8")
+    assert "Failed runs" in results and "unknown parent" in results

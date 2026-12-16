@@ -118,7 +118,7 @@ def test_invalid_hierarchy_raises_with_messages(tmp_path: Path) -> None:
         plan_with_llama(panel, BASE, "m", 1, tmp_path, client=client)
     joined = " ".join(exc.value.messages)
     assert "unknown parent 'Nowhere'" in joined
-    assert "NOTAMARKER" in joined
+    assert "NOTAMARKER" not in joined  # off-panel markers are scored, not structural
 
 
 def test_cyclic_hierarchy_is_rejected_not_looped(tmp_path: Path) -> None:
@@ -201,3 +201,18 @@ def test_prompt_lists_panel_and_schema(pid: str) -> None:
             assert c.antigen in prompt
     assert json.dumps(Hierarchy.model_json_schema(), indent=2) in prompt
     assert f'"{pid}"' in prompt
+
+
+def test_off_panel_marker_is_returned_not_rejected(tmp_path: Path) -> None:
+    panel = load_panel("S1")
+    h = template_hierarchy(panel)
+    pops = [p.model_copy() for p in h.populations]
+    pops[-1] = pops[-1].model_copy(update={"markers": {**pops[-1].markers, "NOTAMARKER": "+"}})
+    content = h.model_copy(update={"populations": pops}).model_dump_json()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=chat_body(content))
+
+    with client_for(handler) as client:
+        got = plan_with_llama(panel, BASE, "m", 1, tmp_path, client=client)
+    assert "NOTAMARKER" in got.populations[-1].markers

@@ -45,6 +45,12 @@ def _cache_key(prompt: str, model: str, seed: int, temperature: float) -> str:
     return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
 
 
+def structural_problems(h: Hierarchy, panel: Panel) -> list[str]:
+    """Problems that make a plan unusable. Off-panel markers are not among them: they are
+    scored as invented markers (and cannot match any expert population)."""
+    return [m for m in h.validate_against(panel) if not m.endswith("not in panel")]
+
+
 def parse_plan(text: str, panel: Panel, source: str) -> Hierarchy:
     """Parse and validate model output. ``panel_id`` and ``source`` are overwritten."""
     cleaned = text.strip()
@@ -65,7 +71,7 @@ def parse_plan(text: str, panel: Panel, source: str) -> Hierarchy:
         raise InvalidPlanError(
             [f"{'.'.join(str(x) for x in err['loc'])}: {err['msg']}" for err in e.errors()]
         ) from e
-    problems = h.validate_against(panel)
+    problems = structural_problems(h, panel)
     if problems:
         raise InvalidPlanError(problems)
     return h
