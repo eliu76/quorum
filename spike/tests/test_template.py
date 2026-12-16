@@ -65,6 +65,25 @@ def test_template_top_structure_and_alternatives() -> None:
     assert by["Granulocytes"].markers == {"CD15": "+"}
 
 
-def test_template_without_cd45_has_no_children() -> None:
+def test_template_without_cd45_reparents() -> None:
     h = template_hierarchy(make_panel("CD3", "CD4"))
+    by = {p.name: p for p in h.populations}
+    assert "CD45+ leukocytes" not in by
+    assert by["T cells"].parent == "Singlets"
+    assert by["CD4 T cells"].parent == "T cells"
+    assert h.cumulative_markers("CD4 T cells") == {"CD3": "+", "CD4": "+"}
+
+
+def test_template_without_cd45_reparents_s2() -> None:
+    panel = Panel.model_validate(json.loads((PANELS / "S2.json").read_text("utf-8")))
+    h = template_hierarchy(panel)
+    assert h.validate_against(panel) == []
+    cells = [p for p in h.populations if p.kind == "cells"]
+    assert cells
+    by = {p.name: p for p in h.populations}
+    assert by["T cells"].parent in {"Singlets", "Live cells"}
+
+
+def test_template_t_subsets_still_require_cd3() -> None:
+    h = template_hierarchy(make_panel("CD4", "CD8"))
     assert [p.name for p in h.populations] == ["Singlets"]

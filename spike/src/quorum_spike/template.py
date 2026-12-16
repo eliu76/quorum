@@ -31,6 +31,8 @@ class Rule:
     name: str
     parent: str
     options: tuple[Markers, ...]
+    # Pure grouping node: if its markers are absent its children attach to its parent.
+    transparent: bool = False
 
 
 LEUKOCYTES = "CD45+ leukocytes"
@@ -38,7 +40,10 @@ T_CELLS = "T cells"
 CD4_T = "CD4 T cells"
 
 RULES: tuple[Rule, ...] = (
-    Rule(LEUKOCYTES, "Singlets", ({"CD45": "+"},)),
+    # Only the CD45 leukocyte node is transparent: without a CD45 channel the lineage
+    # branches still attach under singlets. T-cell subsets stay gated on CD3 (CD4/CD8
+    # alone do not identify T cells), so no other node is re-parented.
+    Rule(LEUKOCYTES, "Singlets", ({"CD45": "+"},), transparent=True),
     Rule(T_CELLS, LEUKOCYTES, ({"CD3": "+"},)),
     Rule(CD4_T, T_CELLS, ({"CD4": "+"},)),
     Rule("CD8 T cells", T_CELLS, ({"CD8": "+"},)),
@@ -66,13 +71,18 @@ def template_hierarchy(panel: Panel) -> Hierarchy:
         pops.append(Population(name="Singlets", parent="Live cells", markers={}, kind="singlets"))
     else:
         pops.append(Population(name="Singlets", parent=None, markers={}, kind="singlets"))
-    present = {p.name for p in pops}
+    # rule name -> name of the population its children attach to
+    attach: dict[str, str] = {p.name: p.name for p in pops}
     for rule in RULES:
-        if rule.parent not in present:
+        parent = attach.get(rule.parent)
+        if parent is None:
             continue
         for option in rule.options:
             if all(normalize_antigen(m) in available for m in option):
-                pops.append(Population(name=rule.name, parent=rule.parent, markers=dict(option)))
-                present.add(rule.name)
+                pops.append(Population(name=rule.name, parent=parent, markers=dict(option)))
+                attach[rule.name] = rule.name
                 break
+        else:
+            if rule.transparent:
+                attach[rule.name] = parent
     return Hierarchy(panel_id=panel.panel_id, source="template", populations=pops)
