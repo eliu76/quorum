@@ -24,15 +24,23 @@ def stratified_subsample(
     n: int,
     seed: int,
     channels: Sequence[int],
-    bins: int = 32,
+    bins: int | None = None,
     floor: int = 20,
 ) -> np.ndarray:
     """Choose exactly ``n`` event indices, over-representing rare regions of marker space.
 
     ``events`` should already be in transformed space. Events are binned on the given
     ``channels`` (``bins`` equal-width bins per channel over its [min, max]; a constant
-    channel is one bin). Per-bin quota is ``min(floor, bin_size)``. Bins are served
-    smallest first (ties by bin key) until ``n`` is exhausted, so ``floor`` is a
+    channel is one bin). With ``bins=None`` the count is chosen from the dimensionality d
+    so the grid is not mostly singletons:
+    ``clamp(round(2 * (n / max(floor, 1)) ** (1 / d)), 2, 32)``. The factor 2 is
+    empirical: without it basic_31's 0.05% double-positive population shares coarse
+    (3-per-channel) cells with a large cluster and only ~10 of 50 survive. A fine explicit
+    grid on many channels (e.g. ``bins=32`` on 6 channels) makes nearly every bin a
+    singleton and can lose rare populations.
+
+    Per-bin quota is ``min(floor, bin_size)``. Bins are served smallest first (ties broken
+    at random) until ``n`` is exhausted, so ``floor`` is a
     best-effort guarantee that yields to the requested size: when the quotas sum to more
     than ``n``, the largest bins get less than ``floor`` (or nothing). When they sum to
     less, the remainder is drawn uniformly at random from the unselected events. The
@@ -41,7 +49,7 @@ def stratified_subsample(
     """
     if n < 1:
         raise InvalidArgumentError(f"n must be >= 1, got {n}")
-    if bins < 1:
+    if bins is not None and bins < 1:
         raise InvalidArgumentError(f"bins must be >= 1, got {bins}")
     if floor < 0:
         raise InvalidArgumentError(f"floor must be >= 0, got {floor}")
@@ -52,6 +60,9 @@ def stratified_subsample(
         if not 0 <= c < n_cols:
             raise InvalidArgumentError(f"channel index {c} out of range for {n_cols} columns")
     total = events.shape[0]
+    if bins is None:
+        auto = round(2 * (n / max(floor, 1)) ** (1 / len(channels)))
+        bins = min(max(auto, 2), 32)
     if n >= total:
         return np.arange(total, dtype=np.int64)
 
@@ -64,7 +75,8 @@ def stratified_subsample(
 
     # Quotas: smallest bins first until n is exhausted.
     quota = np.minimum(sizes, floor)
-    by_size = np.argsort(sizes, kind="stable")
+    tie = rng.random((len(sizes),))
+    by_size = np.lexsort((tie, sizes))
     cum = np.cumsum(quota[by_size])
     prior = cum - quota[by_size]
     granted = np.clip(n - prior, 0, quota[by_size])

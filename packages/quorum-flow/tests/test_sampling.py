@@ -32,7 +32,7 @@ def basic(fixture_dir: Path) -> tuple[np.ndarray, np.ndarray]:
 
 def test_rare_population_survives(basic: tuple[np.ndarray, np.ndarray]) -> None:
     events, rare = basic
-    idx = stratified_subsample(events, n=5000, seed=1, channels=MARKERS, bins=6)
+    idx = stratified_subsample(events, n=5000, seed=1, channels=MARKERS)
     kept = int(rare[idx].sum())
     assert kept >= min(int(rare.sum()), 20)
     # uniform sampling would keep ~2.5 of 50; stratification must do far better
@@ -41,11 +41,28 @@ def test_rare_population_survives(basic: tuple[np.ndarray, np.ndarray]) -> None:
 
 def test_seeded(basic: tuple[np.ndarray, np.ndarray]) -> None:
     events, _ = basic
-    a = stratified_subsample(events, 2000, 7, MARKERS, bins=6)
-    b = stratified_subsample(events, 2000, 7, MARKERS, bins=6)
-    c = stratified_subsample(events, 2000, 8, MARKERS, bins=6)
+    a = stratified_subsample(events, 5000, 7, MARKERS)
+    b = stratified_subsample(events, 5000, 7, MARKERS)
+    c = stratified_subsample(events, 5000, 8, MARKERS)
     assert a.tobytes() == b.tobytes()
     assert not np.array_equal(a, c)
+
+
+def test_explicit_bins_tradeoff(basic: tuple[np.ndarray, np.ndarray]) -> None:
+    """Trade-off: a fine grid on many channels is all singletons and loses the rare pop."""
+    events, rare = basic
+    fine = stratified_subsample(events, 5000, 1, MARKERS, bins=32)
+    coarse = stratified_subsample(events, 5000, 1, MARKERS, bins=4)
+    assert len(fine) == len(coarse) == 5000
+    assert int(rare[fine].sum()) < 20
+    assert int(rare[coarse].sum()) >= 20
+
+
+def test_auto_bins_rule() -> None:
+    events = np.random.default_rng(0).random((4000, 2))
+    auto = stratified_subsample(events, 400, 5, [0, 1])  # round(2 * (400/20)**0.5) = 9
+    explicit = stratified_subsample(events, 400, 5, [0, 1], bins=9)
+    assert np.array_equal(auto, explicit)
 
 
 def test_n_larger_than_events(basic: tuple[np.ndarray, np.ndarray]) -> None:
