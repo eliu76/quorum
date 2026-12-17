@@ -173,4 +173,112 @@ def test_main(tmp_path: Path) -> None:
     _donor(data, "donor1", with_parent=True, seed=1)
     assert main([str(data), "--out", str(tmp_path / "o")]) == 0
     assert (tmp_path / "o" / "real_check.md").exists()
-    assert main([str(tmp_path / "missing")]) == 2
+    assert main([str(tmp_path / "missing")]) == 3
+
+
+# ---------------------------------------------------------------- fix round 1
+
+
+def _bad_donor(root: Path, donor: str) -> None:
+    """A donor whose population files share no rows with the reference (rescaled)."""
+    d = root / donor
+    d.mkdir(parents=True)
+    parent = _parent(d / "ungated.fcs", 5)
+    _write(d / "T.fcs", parent.events[::2] * 1.5 + 0.25, BASIC_CHANNELS, META)
+
+
+def test_total_matching_failure_is_a_warning_and_exit_2(tmp_path: Path) -> None:
+    data = tmp_path / "data"
+    _bad_donor(data, "donor1")
+    out = tmp_path / "out"
+    assert main([str(data), "--out", str(out)]) == 2
+    text = (out / "real_check.md").read_text(encoding="utf-8")
+    assert "matching warnings: 1" in text
+    assert "data-layer problems: 0" in text
+    assert "not verbatim subsets" in text
+
+
+def test_data_layer_problem_exit_1(tmp_path: Path) -> None:
+    data = tmp_path / "data"
+    _donor(data, "donor1", with_parent=True, seed=1)
+    (data / "donor1" / "bad.fcs").write_bytes(b"nope")
+    assert main([str(data), "--out", str(tmp_path / "o")]) == 1
+
+
+def test_clean_run_has_zero_counts(tmp_path: Path) -> None:
+    data = tmp_path / "data"
+    _donor(data, "donor1", with_parent=True, seed=1)
+    text = run_real_check(data, tmp_path / "o").read_text(encoding="utf-8")
+    assert "data-layer problems: 0" in text and "matching warnings: 0" in text
+
+
+def test_reordered_reduced_channels_matched_and_reported(tmp_path: Path) -> None:
+    parent = _parent(tmp_path / "parent.fcs")
+    order = [9, 4, 0, 1]  # reordered subset of channels
+    chans = [BASIC_CHANNELS[i] for i in order]
+    idx = np.arange(0, N, 3)
+    _write(tmp_path / "T.fcs", parent.events[idx][:, order], chans, {"p1r": "1"})
+    pop = load_sample(tmp_path / "T.fcs")
+    m = match_populations(parent, {"T": pop})["T"]
+    assert m.n_unmatched == 0 and int(m.mask.sum()) >= len(idx)
+    assert (m.n_channels_used, m.n_channels_parent) == (4, len(BASIC_CHANNELS))
+    assert set(np.flatnonzero(m.mask)) >= set(idx.tolist())
+
+
+def test_reduced_channels_warned_in_report(tmp_path: Path) -> None:
+    data = tmp_path / "data"
+    d = data / "donor1"
+    d.mkdir(parents=True)
+    parent = _parent(d / "ungated.fcs")
+    order = [0, 1, 2, 3, 4]
+    _write(d / "T.fcs", parent.events[::2][:, order], [BASIC_CHANNELS[i] for i in order], {})
+    text = run_real_check(data, tmp_path / "o").read_text(encoding="utf-8")
+    assert "matched on 5 of 10 channels" in text
+    assert "matching warnings: 1" in text
+
+
+def test_float64_datatype_path(tmp_path: Path) -> None:
+    parent = _parent(tmp_path / "parent.fcs")
+    pop = _subset(tmp_path / "T.fcs", parent, np.arange(0, N, 2))
+
+    def as_double(s: LoadedSample) -> LoadedSample:
+        meta = {**s.metadata, "datatype": "D"}
+        return dataclasses.replace(s, events=s.events + 1e-9, metadata=meta)
+
+    m = match_populations(as_double(parent), {"T": as_double(pop)})["T"]
+    assert m.n_unmatched == 0 and int(m.mask.sum()) == N // 2
+    # mixed float/double compares as float64: the 1e-9 offset makes rows differ
+    mixed = match_populations(as_double(parent), {"T": pop})["T"]
+    assert mixed.n_unmatched == N // 2
+
+
+def test_unexpected_exception_per_donor_still_writes_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = tmp_path / "data"
+    _donor(data, "donor1", with_parent=True, seed=1)
+    _donor(data, "donor2", with_parent=True, seed=2)
+    real = rc.normalize_channels
+
+    def boom(pnn: list[str], pns: list[str | None]) -> list:  # type: ignore[type-arg]
+        if len(pnn) and (data / "donor1").exists() and boom.n == 0:
+            boom.n += 1
+            raise MemoryError(f"out of memory near {data}")
+        return real(pnn, pns)
+
+    boom.n = 0  # type: ignore[attr-defined]
+    monkeypatch.setattr(rc, "normalize_channels", boom)
+    text = run_real_check(data, tmp_path / "out").read_text(encoding="utf-8")
+    assert "MemoryError" in text and str(tmp_path) not in text
+    assert "## donor2" in text and "data-layer problems: 1" in text
+
+
+def test_rare_note_names_sibling_reference(tmp_path: Path) -> None:
+    data = tmp_path / "data"
+    d = data / "donor1"
+    d.mkdir(parents=True)
+    parent = _parent(tmp_path / "seed.fcs", 1)
+    _subset(d / "big.fcs", parent, np.arange(N))
+    _subset(d / "rare.fcs", parent, np.array([5]))
+    text = run_real_check(data, tmp_path / "o").read_text(encoding="utf-8")
+    assert "rare (< 0.1% of reference; reference is the largest sibling file, not a parent)" in text

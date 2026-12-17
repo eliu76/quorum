@@ -29,6 +29,7 @@ from quorum_flow.transforms import default_transforms
 DEFAULT_DONOR_REGEX = r"(?i)(?<![a-z])(?:donor|subject|patient|d)[ _-]?\d+"
 PARENT_NAMES = frozenset({"parent", "ungated", "raw", "all", "all events", "events", "total"})
 RARE_FRACTION = 0.001
+MATCH_WARN_FRACTION = 0.99
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,8 @@ class PopulationMatch:
     n_events: int
     n_matched: int
     n_unmatched: int
+    n_channels_used: int = 0
+    n_channels_parent: int = 0
 
 
 def _row_dtype(*samples: LoadedSample) -> np.dtype:
@@ -47,9 +50,10 @@ def _row_dtype(*samples: LoadedSample) -> np.dtype:
     return np.dtype(np.float32 if kinds == {"F"} else np.float64)
 
 
-def _rows(events: np.ndarray, dtype: np.dtype) -> list[bytes]:
+def _rows(events: np.ndarray, dtype: np.dtype) -> np.ndarray:
+    """One opaque fixed-width item per row (its bytes), so rows compare exactly and fast."""
     arr = np.ascontiguousarray(events.astype(dtype))
-    return [arr[i].tobytes() for i in range(arr.shape[0])]
+    return arr.view(np.dtype((np.void, arr.dtype.itemsize * arr.shape[1]))).ravel()
 
 
 def match_populations(
@@ -57,30 +61,27 @@ def match_populations(
 ) -> dict[str, PopulationMatch]:
     """Match each population file's events to ``parent`` rows by exact row equality.
 
-    Rows are compared as bytes after casting to the files' stored dtype, over the channels
-    (by ``$PnN``) present in both files. Identical duplicate parent rows are all marked.
-    Population rows with no parent row are counted as unmatched, not an error.
+    Rows are compared as bytes (numpy void views) after casting to the files' stored dtype,
+    over the channels (by ``$PnN``) present in both files. Identical duplicate parent rows
+    are all marked. Population rows with no parent row are counted as unmatched, not an error.
     """
     out: dict[str, PopulationMatch] = {}
-    parent_keys: dict[tuple[str, ...], list[bytes]] = {}
+    parent_rows: dict[tuple[str, ...], np.ndarray] = {}
     for name, pop in populations.items():
         common = tuple(c for c in parent.pnn if c in pop.pnn)
         if not common:
             raise InvalidArgumentError(f"population {name!r} shares no channels with the parent")
         dtype = _row_dtype(parent, pop)
         cache_key = (*common, dtype.str)
-        if cache_key not in parent_keys:
+        if cache_key not in parent_rows:
             cols = [parent.pnn.index(c) for c in common]
-            parent_keys[cache_key] = _rows(parent.events[:, cols], dtype)
+            parent_rows[cache_key] = _rows(parent.events[:, cols], dtype)
         pcols = [pop.pnn.index(c) for c in common]
-        wanted = set(_rows(pop.events[:, pcols], dtype))
-        mask = np.fromiter(
-            (k in wanted for k in parent_keys[cache_key]), dtype=bool, count=len(parent.events)
-        )
-        have = set(parent_keys[cache_key])
-        unmatched = sum(1 for k in _rows(pop.events[:, pcols], dtype) if k not in have)
-        n = pop.events.shape[0]
-        out[name] = PopulationMatch(mask, n, n - unmatched, unmatched)
+        pop_rows = _rows(pop.events[:, pcols], dtype)
+        mask = np.isin(parent_rows[cache_key], pop_rows)
+        n = pop_rows.shape[0]
+        unmatched = n - int(np.isin(pop_rows, parent_rows[cache_key]).sum())
+        out[name] = PopulationMatch(mask, n, n - unmatched, unmatched, len(common), len(parent.pnn))
     return out
 
 
@@ -135,10 +136,11 @@ def _top_scale_problems(sample: LoadedSample, channels: list[ChannelInfo]) -> li
 
 def _donor_section(
     donor: str, files: list[Path], data_dir: Path, out_dir: Path, pattern: re.Pattern[str]
-) -> tuple[list[str], int]:
-    """Check one donor; return markdown lines and the number of recorded problems."""
+) -> tuple[list[str], int, int]:
+    """Check one donor; return markdown lines, data-layer problems and matching warnings."""
     lines = [f"## {donor}", ""]
     problems = 0
+    warnings = 0
     roots = (data_dir, out_dir)
     loaded: dict[str, tuple[Path, LoadedSample]] = {}
     parent_key: str | None = None
@@ -159,7 +161,7 @@ def _donor_section(
             parent_key = name
     if not loaded:
         lines += ["", "No loadable files for this donor.", ""]
-        return lines, problems + 1
+        return lines, problems + 1, warnings
     if parent_key is not None:
         ref_name = parent_key
         how = "ungated parent file"
@@ -221,7 +223,15 @@ def _donor_section(
         frac = m.n_matched / m.n_events if m.n_events else 0.0
         note = []
         if m.n_events / ref.events.shape[0] < RARE_FRACTION:
-            note.append("rare (< 0.1% of reference)")
+            note.append(
+                "rare (< 0.1% of reference)"
+                if parent_key is not None
+                else "rare (< 0.1% of reference; reference is the largest sibling file, "
+                "not a parent)"
+            )
+        if m.n_channels_used < m.n_channels_parent:
+            warnings += 1
+            note.append(f"WARNING matched on {m.n_channels_used} of {m.n_channels_parent} channels")
         if m.n_unmatched:
             note.append("unmatched events")
         lines.append(
@@ -230,6 +240,15 @@ def _donor_section(
         )
         membership[name] = m.mask
     lines.append("")
+    total_ev = sum(m.n_events for m in matches.values())
+    total_hit = sum(m.n_matched for m in matches.values())
+    if total_ev and total_hit / total_ev < MATCH_WARN_FRACTION:
+        warnings += 1
+        lines += [
+            f"- WARNING: population files are not verbatim subsets of the reference "
+            f"(overall matched {total_hit / total_ev:.1%}, expected 100%)",
+            "",
+        ]
 
     if membership:
         out_path = out_dir / f"{donor}_labeled.fcs"
@@ -252,11 +271,20 @@ def _donor_section(
     else:
         lines.append("- labeled-FCS round trip: skipped (no populations matched)")
     lines.append("")
-    return lines, problems
+    return lines, problems, warnings
 
 
-def run_real_check(data_dir: Path, out_dir: Path, donor_regex: str = DEFAULT_DONOR_REGEX) -> Path:
-    """Run the check over every ``*.fcs`` under ``data_dir``; write and return ``real_check.md``."""
+@dataclass(frozen=True)
+class CheckResult:
+    """Outcome of a run: the report path and the two problem categories."""
+
+    report: Path
+    problems: int
+    warnings: int
+
+
+def check(data_dir: Path, out_dir: Path, donor_regex: str = DEFAULT_DONOR_REGEX) -> CheckResult:
+    """Run the check over every ``*.fcs`` under ``data_dir``; always writes ``real_check.md``."""
     data_dir = Path(data_dir)
     out_dir = Path(out_dir)
     if not data_dir.is_dir():
@@ -279,16 +307,16 @@ def run_real_check(data_dir: Path, out_dir: Path, donor_regex: str = DEFAULT_DON
 
     body: list[str] = []
     total_problems = 0
+    total_warnings = 0
     for donor in sorted(groups):
         try:
-            lines, n = _donor_section(donor, groups[donor], data_dir, out_dir, pattern)
-        except QuorumFlowError as exc:  # defensive: a section must never abort the report
-            lines, n = (
-                [f"## {donor}", "", f"- donor check FAILED: {_safe(exc, data_dir, out_dir)}", ""],
-                1,
-            )
+            lines, n, w = _donor_section(donor, groups[donor], data_dir, out_dir, pattern)
+        except Exception as exc:  # last resort: a donor must never prevent the report
+            msg = f"- donor check FAILED: {_safe(exc, data_dir, out_dir)}"
+            lines, n, w = [f"## {donor}", "", msg, ""], 1, 0
         body += lines
         total_problems += n
+        total_warnings += w
 
     n_files = sum(map(len, groups.values())) + len(unassigned)
     head = [
@@ -296,35 +324,41 @@ def run_real_check(data_dir: Path, out_dir: Path, donor_regex: str = DEFAULT_DON
         "",
         f"- donors found: {len(groups)}; fcs files: {n_files}",
         f"- donor regex: `{donor_regex}`",
-        f"- recorded problems: {total_problems}",
+        f"- data-layer problems: {total_problems}",
+        f"- matching warnings: {total_warnings}",
         "",
     ]
     if unassigned:
-        head += (
-            ["Files that could not be assigned to a donor:", ""]
-            + [f"- `{u}`" for u in unassigned]
-            + [""]
-        )
+        head += ["Files that could not be assigned to a donor:", ""]
+        head += [f"- `{u}`" for u in unassigned] + [""]
     report = out_dir / "real_check.md"
     report.write_text("\n".join(head + body) + "\n", encoding="utf-8")
-    return report
+    return CheckResult(report, total_problems, total_warnings)
+
+
+def run_real_check(data_dir: Path, out_dir: Path, donor_regex: str = DEFAULT_DONOR_REGEX) -> Path:
+    """Run :func:`check` and return the path of ``real_check.md``."""
+    return check(data_dir, out_dir, donor_regex).report
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point; exit 0 clean, 1 if problems were recorded, 2 on bad arguments."""
+    """CLI entry point. Exit 0 all good, 1 data-layer problems, 2 matching warnings only,
+    3 bad arguments."""
     ap = argparse.ArgumentParser(description="Run the Phase 1 real-data check.")
     ap.add_argument("data_dir", type=Path, help="directory holding the Zenodo FCS files")
     ap.add_argument("--out", type=Path, default=Path("real-check-out"))
     ap.add_argument("--donor-regex", default=DEFAULT_DONOR_REGEX)
     args = ap.parse_args(argv)
     try:
-        report = run_real_check(args.data_dir, args.out, args.donor_regex)
+        result = check(args.data_dir, args.out, args.donor_regex)
     except InvalidArgumentError as exc:
         print(f"error: {exc}")
-        return 2
-    text = report.read_text(encoding="utf-8")
-    print(f"wrote {report}")
-    return 1 if "recorded problems: 0" not in text else 0
+        return 3
+    print(f"wrote {result.report}")
+    print(f"data-layer problems: {result.problems}; matching warnings: {result.warnings}")
+    if result.problems:
+        return 1
+    return 2 if result.warnings else 0
 
 
 if __name__ == "__main__":
