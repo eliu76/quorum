@@ -1,0 +1,140 @@
+# Candidate public cytometry datasets for Phase 0.
+# Source of every value: spike/planning/data/registry.md (compiled Dec 2026 from landing pages;
+# files were not downloaded, so anything marked "unverified" is exactly that).
+# No checksum is listed here on purpose: Zenodo publishes MD5 (read from its API at run time);
+# for everything else the registry records the SHA-256 computed after download.
+#
+# source: zenodo       -> files listed through https://zenodo.org/api/records/<record>
+#         flowrepository / bioconductor / dryad -> not downloadable by this script (status needs_manual)
+datasets:
+  - id: zenodo-15723074
+    name: Spectral flow, 7 healthy adults (Koenig, Tursi, Andorf, Tilburgs)
+    source: zenodo
+    record: "15723074"
+    landing_url: https://zenodo.org/records/15723074
+    license: CC BY 4.0
+    label_format: "One manually gated population per FCS file (8 populations x 7 donors); population-level membership, not per-event full-tube labels"
+    labelers: unverified
+    sample_count: 7 donors (56 FCS files)
+    size: ~100 MB
+    large: false
+    manual: false
+
+  - id: zenodo-11046402
+    name: BLAST110 + LAIP29, AML MRD (Mocking, Kelder, Cloos, Bachas)
+    source: zenodo
+    record: "11046402"
+    landing_url: https://zenodo.org/records/11046402
+    license: CC BY 4.0
+    label_format: "Per-event CSV labels (BLAST110 manual hierarchy; LAIP29 expert MRD gating with overlapping LAIP+ labels)"
+    labelers: unverified
+    sample_count: "110 (BLAST110) + 29 (LAIP29)"
+    size: ~17 GB
+    large: true
+    manual: false
+
+  - id: flowcap-zzyz
+    name: FlowCAP-I ND (FR-FCM-ZZYZ)
+    source: flowrepository
+    landing_url: https://flowrepository.org/id/FR-FCM-ZZYZ
+    license: not stated
+    label_format: unverified
+    labelers: unverified
+    sample_count: unverified
+    large: false
+    manual: true
+    instructions: >-
+      Open the landing page, log in to FlowRepository (free), use "Download FCS Files", and unpack
+      the files into <data_dir>/flowcap-zzyz/. FlowRepository has reported storage problems that
+      can affect downloads. Re-run the registry script afterwards to inspect them.
+
+  - id: flowcap-zzyy
+    name: FlowCAP-I DLBCL (FR-FCM-ZZYY)
+    source: flowrepository
+    landing_url: https://flowrepository.org/id/FR-FCM-ZZYY
+    license: not stated
+    label_format: unverified (annotation details need a FlowRepository login)
+    labelers: unverified
+    sample_count: unverified
+    large: false
+    manual: true
+    instructions: >-
+      Open the landing page, log in to FlowRepository (free), use "Download FCS Files", and unpack
+      the files into <data_dir>/flowcap-zzyy/. FlowRepository has reported storage problems that
+      can affect downloads.
+
+  - id: flowcap-zzy3
+    name: FlowCAP-I WNV (FR-FCM-ZZY3)
+    source: flowrepository
+    landing_url: https://flowrepository.org/id/FR-FCM-ZZY3
+    license: not stated
+    label_format: unverified
+    labelers: unverified
+    sample_count: unverified
+    large: false
+    manual: true
+    instructions: >-
+      Open the landing page, log in to FlowRepository (free), use "Download FCS Files", and unpack
+      the files into <data_dir>/flowcap-zzy3/. FlowRepository has reported storage problems that
+      can affect downloads.
+
+  - id: flowcap-zzy6
+    name: FlowCAP-I HSCT (FR-FCM-ZZY6)
+    source: flowrepository
+    landing_url: https://flowrepository.org/id/FR-FCM-ZZY6
+    license: not stated
+    label_format: unverified
+    labelers: unverified
+    sample_count: unverified
+    large: false
+    manual: true
+    instructions: >-
+      Open the landing page, log in to FlowRepository (free), use "Download FCS Files", and unpack
+      the files into <data_dir>/flowcap-zzy6/. FlowRepository has reported storage problems that
+      can affect downloads.
+
+  - id: flowcap-zzy2
+    name: FlowCAP-I GvHD (FR-FCM-ZZY2)
+    source: flowrepository
+    landing_url: https://flowrepository.org/id/FR-FCM-ZZY2
+    license: not stated
+    label_format: unverified
+    labelers: unverified
+    sample_count: unverified
+    large: false
+    manual: true
+    instructions: >-
+      Open the landing page, log in to FlowRepository (free), use "Download FCS Files", and unpack
+      the files into <data_dir>/flowcap-zzy2/. FlowRepository has reported storage problems that
+      can affect downloads.
+
+  - id: hdcytodata
+    name: HDCytoData (Levine_32dim, Levine_13dim, Samusik_01, Samusik_all, Nilsson_rare, Mosmann_rare)
+    source: bioconductor
+    landing_url: https://bioconductor.org/packages/release/data/experiment/html/HDCytoData.html
+    license: MIT + file LICENSE (package-level; no per-dataset licence)
+    label_format: "Per-event population labels in SummarizedExperiment / flowSet objects (not FCS files)"
+    labelers: unverified
+    sample_count: "Levine_32dim 2 donors; Levine_13dim 1; Samusik_01 1; Samusik_all 10 mice; Nilsson_rare 1; Mosmann_rare 1"
+    large: false
+    manual: true
+    instructions: >-
+      R-only access through Bioconductor ExperimentHub. In R: BiocManager::install("HDCytoData");
+      library(HDCytoData); d <- Levine_32dim_flowSet(). Export the flowSet to FCS with
+      flowCore::write.FCS, or export the SummarizedExperiment to CSV, into <data_dir>/hdcytodata/.
+
+  - id: dryad-jq2bvq8kj
+    name: Hematopathologist-annotated mass cytometry, AML diagnostic specimens (Keyes, Davis)
+    source: dryad
+    landing_url: https://datadryad.org/dataset/doi:10.5061/dryad.jq2bvq8kj
+    license: not named on the Dryad page (licensed for reuse)
+    label_format: "Per-event hematopathologist labels in one preprocessed CSV (arcsinh cofactor 5); not FCS"
+    labelers: unverified
+    sample_count: unverified
+    size: ~499 MB
+    large: false
+    manual: true
+    instructions: >-
+      Dryad downloads require a login. Open the landing page, sign in, download
+      aml_dataset_for_dryad.csv and README.md into <data_dir>/dryad-jq2bvq8kj/. The CSV is not FCS,
+      so the registry will list it but not inspect it. Raw FCS source: FlowRepository FR-FCMZ2E7.
