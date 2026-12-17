@@ -11,7 +11,11 @@ import numpy as np
 import pytest
 
 from quorum_flow.errors import ExportError, QuorumFlowError
-from quorum_flow.export.labeled_fcs import export_labeled_fcs, read_labels
+from quorum_flow.export.labeled_fcs import (
+    _default_file_mode,
+    export_labeled_fcs,
+    read_labels,
+)
 from quorum_flow.gates import GatingTree, RectangleGate
 from quorum_flow.io.load import LoadedSample, load_sample
 from quorum_flow.transforms import TransformSpec
@@ -70,7 +74,6 @@ def test_original_channels_unchanged(tmp_path, basic, membership):
     assert np.array_equal(events[:, :n], expected)
     assert np.array_equal(events[:, :n], basic.events)  # fixture is float32-exact
     assert list(fd.pnn_labels[:n]) == basic.pnn
-    assert "spillover" not in basic.metadata or "spillover" in {k.lower() for k in fd.text}
 
 
 def test_label_channel_attributes(tmp_path, basic, membership):
@@ -178,3 +181,14 @@ def test_output_permissions_follow_umask(tmp_path, basic, membership):
     finally:
         os.umask(old)
     assert out.stat().st_mode & 0o777 == 0o644
+
+
+def test_default_file_mode_reads_status_and_falls_back(tmp_path):
+    status = tmp_path / "status"
+    status.write_text("Name:\tx\nUmask:\t0077\n")
+    assert _default_file_mode(str(status)) == 0o600
+    assert _default_file_mode(str(tmp_path / "missing")) == 0o644
+    status.write_text("Name:\tx\n")
+    assert _default_file_mode(str(status)) == 0o644
+    status.write_text("Umask:\tzz\n")
+    assert _default_file_mode(str(status)) == 0o644

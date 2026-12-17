@@ -22,6 +22,21 @@ _PREFIX = "Q_"
 _INVALID = re.compile(r"[^A-Za-z0-9_]")
 
 
+def _default_file_mode(status_path: str = "/proc/self/status") -> int:
+    """``0o666 & ~umask``, read without touching the process-wide umask (not thread-safe).
+
+    Falls back to ``0o644`` where the umask cannot be read (no ``/proc``).
+    """
+    try:
+        with open(status_path, encoding="ascii") as fh:
+            for line in fh:
+                if line.startswith("Umask:"):
+                    return 0o666 & ~int(line.split()[1], 8)
+    except (OSError, ValueError, IndexError):
+        pass
+    return 0o644
+
+
 def _channel_names(gate_ids: list[str], taken: list[str]) -> list[str]:
     """Sanitized, unique ``Q_<id>`` names that also avoid the original channel names."""
     used = set(taken)
@@ -90,9 +105,7 @@ def export_labeled_fcs(sample: LoadedSample, membership: dict[str, np.ndarray], 
                 metadata_dict=metadata,
             )
         if os.name != "nt":
-            umask = os.umask(0)
-            os.umask(umask)
-            os.chmod(tmp, 0o666 & ~umask)  # mkstemp creates 0o600
+            os.chmod(tmp, _default_file_mode())  # mkstemp creates 0o600
         os.replace(tmp, path)
     except BaseException as exc:
         tmp.unlink(missing_ok=True)
