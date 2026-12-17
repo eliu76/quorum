@@ -47,3 +47,6 @@ Task 8: complete (commits d6587f0..bb19fbd, review clean)
 Task 9 note for Task 15: run_slice calls compensate only when sample.spillover is not None (warning fires every call, F21).
 Task 9: minors (deferred): already_compensated=True on a compensated sample raises (undocumented); already_compensated+override silently ignores override; no condition-number check on near-singular matrices; _truth reloaded per population in test.
 Task 9: complete (commits fd9d974..c27de42, review clean)
+Ruling: supersedes F26 — unknown- and viability-role channels get the marker transform (logicle/asinh); scatter/time linear — an unlabeled detector (e.g. FITC-A) is still a fluorescence channel and gates may use it — cost if wrong: one-line change in default_transforms.
+Task 10: minors (deferred): all-zero marker channel with no $PnR makes default_transforms raise for the whole sample (watch in real-data check, Task 17); hypothesis range not 0..2^18 (ad hoc check passed); _build ignores extra params.
+Task 10: complete (commits e40c3d2..bcca92e, review clean)
