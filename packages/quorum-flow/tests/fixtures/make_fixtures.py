@@ -106,7 +106,8 @@ def make_synthetic_fcs(
     meta = {f"p{j + 1}r": str(RANGE) for j in range(len(names))}
     if spillover is not None:
         k = spillover.shape[0]
-        events[:, -k:] = events[:, -k:] @ spillover
+        # einsum (not @) keeps results independent of the BLAS build, so bytes are reproducible.
+        events[:, -k:] = np.einsum("nj,jk->nk", events[:, -k:], spillover)
         vals = ",".join(repr(float(v)) for v in spillover.ravel())
         meta["spillover"] = f"{k},{','.join(names[-k:])},{vals}"
     if saturate_frac > 0:

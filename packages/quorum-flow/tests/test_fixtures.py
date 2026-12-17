@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import shutil
+import subprocess
 from pathlib import Path
 
 import flowkit as fk
 import numpy as np
 import pytest
+from flowio.exceptions import FCSParsingError
 from make_fixtures import FIXTURE_NAMES, PopSpec, build_all, make_synthetic_fcs
 
 VALID = [
@@ -16,7 +19,6 @@ VALID = [
     "odd_names.fcs",
     "unicode name ü.fcs",
 ]
-CORRUPT = ["truncated.fcs", "not_fcs.fcs", "missing_keywords.fcs"]
 
 
 def load(path: Path) -> fk.Sample:
@@ -39,7 +41,7 @@ def test_fixture_truth_fractions(built: Path) -> None:
         mask = truth[name]
         assert mask.dtype == bool and mask.shape == (n,)
         assert abs(mask.mean() - frac) < 0.01
-    assert truth["rare"].sum() >= 40
+    assert truth["rare"].sum() == 50
     assert sum(int(truth[k].sum()) for k in expected) == n  # populations partition events
 
 
@@ -70,10 +72,32 @@ def test_basic_layout(fixture_dir: Path) -> None:
     assert len(s.pnn_labels) == 10
 
 
-@pytest.mark.parametrize("name", CORRUPT)
-def test_corrupt_fixtures_fail(fixture_dir: Path, name: str) -> None:
-    with pytest.raises(Exception):  # noqa: B017 - loader maps these to named errors later
+@pytest.mark.parametrize(
+    ("name", "exc"),
+    [
+        ("truncated.fcs", FCSParsingError),
+        ("not_fcs.fcs", ValueError),
+        ("missing_keywords.fcs", KeyError),
+    ],
+)
+def test_corrupt_fixtures_fail(fixture_dir: Path, name: str, exc: type[Exception]) -> None:
+    # The Task 7 loader maps these raw exceptions to named errors.
+    with pytest.raises(exc):
         load(fixture_dir / name)
+
+
+def test_gitattributes_marks_fixtures_non_text(fixture_dir: Path) -> None:
+    if shutil.which("git") is None:
+        pytest.skip("git unavailable")
+    for name in ("not_fcs.fcs", "basic_31.fcs.truth.npz"):
+        out = subprocess.run(
+            ["git", "check-attr", "text", "--", str(fixture_dir / name)],
+            capture_output=True,
+            text=True,
+            cwd=fixture_dir,
+            check=True,
+        ).stdout
+        assert out.strip().endswith(": text: unset"), out
 
 
 def test_empty_loads_with_zero_events(fixture_dir: Path) -> None:

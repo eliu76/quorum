@@ -1,0 +1,3 @@
+*.fcs binary
+*.npz binary
+packages/quorum-flow/tests/fixtures/data/** -text
