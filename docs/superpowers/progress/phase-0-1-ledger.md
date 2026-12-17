@@ -34,3 +34,6 @@ Task 5: complete (commits f688e5f..7d2286e, review clean after 1 fix round)
 Task 6 notes for Task 7: missing_keywords.fcs raises raw KeyError in FlowKit -> loader maps to named error; empty.fcs loads with 0 events -> EmptySampleError check.
 Task 6: built (6e7dea2), review IN PROGRESS at session-limit handoff — resume by re-running the Task 6 review (base 7d2286e, head 6e7dea2) before dispatching Task 7.
 Task 6 review: Needs fixes. Important #1: no .gitattributes -> not_fcs.fcs gets CRLF on Windows checkout, breaking the byte-identical regeneration test; fix with `packages/quorum-flow/tests/fixtures/data/** -text` (or *.fcs/*.npz binary). Minors to fold in: assert rare == 50 exactly; einsum/explicit spillover math or allclose for spill_31 to avoid BLAS ulp drift; narrow pytest.raises(Exception) in test_corrupt_fixtures_fail. NEXT: fix round 1 (resume or fresh implementer with task-6 brief + report + these findings), then scoped re-review, then Task 7.
+Task 6 fix round 1: 6175e70 (.gitattributes, rare==50, einsum, narrowed raises).
+Task 6: minor (deferred): gitattributes test should skip when not in a git checkout.
+Task 6: complete (commits 7d2286e..6175e70, review clean after 1 fix round)

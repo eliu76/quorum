@@ -7,8 +7,8 @@ builders = one implementer per task; reviewers = task review + scoped re-review;
 
 ## Status
 - Tasks 1–5: complete and reviewed (Phase 0 spike harness ready to run on the PC: `spike/planning/README.md`).
-- Task 6: built (commit 6e7dea2) and reviewed: **Needs fixes** (missing `.gitattributes` breaks the byte-identical fixture test on Windows; see ledger). Next step: fix round 1, scoped re-review (base 6e7dea2), then Task 7.
-- Tasks 7–17: not started.
+- Task 6: complete (6175e70).
+- Tasks 7–17: in progress; see ledger for the latest completed task.
 
 ## Binding context for the next manager
 - Pre-flight findings F1–F29 and their rulings: `phase-0-1-preflight.md` (all accepted). Each builder applies the rulings that mention its task.
