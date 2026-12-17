@@ -79,3 +79,7 @@ Task 16 note: Zenodo REST API shape unverified live (no network here; fetch perm
 Task 16 review: Needs fixes (416/stale-part acceptance, untested resume edges). Fix round 1: deb431b. registry.yaml not committed: produced by the user's PC run.
 Task 16: minors (deferred): same-size stale part with no checksum accepted unverified (by design); error/inspect_errors strings can carry absolute local paths into the committed registry.yaml — check before committing the PC-generated file.
 Task 16: complete (commits 35d382b..deb431b, review clean after 1 fix round)
+Task 17 review: Needs fixes (0% match = false green; bytes-per-row memory; channel subset unreported). Fix round 1: 70bcd3d. Exit codes: 0 ok, 1 data-layer, 2 matching warnings, 3 bad args (argparse usage also 2 — collision noted).
+Task 17: minors (deferred): byte comparison treats -0.0 vs 0.0 as different and NaN byte-exact (undocumented); argparse usage errors exit 2, colliding with "matching warnings" exit 2 (could override ap.error to exit 3).
+Task 17: complete (commits 68a9a62..70bcd3d, review clean after 1 fix round)
+ALL 17 TASKS COMPLETE. Next: final whole-branch review (most capable model).
