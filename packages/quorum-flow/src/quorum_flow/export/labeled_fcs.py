@@ -67,6 +67,9 @@ def export_labeled_fcs(sample: LoadedSample, membership: dict[str, np.ndarray], 
     )
     flat = np.concatenate([events32, labels], axis=1).ravel().tolist()
     metadata = dict(sample.metadata)
+    # The output is always float32; the exactness check above guards fidelity.
+    metadata.pop("datatype", None)
+    metadata.pop("byteord", None)
     for i in range(n_orig, n_orig + len(gate_ids)):
         metadata[f"p{i + 1}r"] = "2"
         metadata.pop(f"p{i + 1}g", None)
@@ -86,6 +89,10 @@ def export_labeled_fcs(sample: LoadedSample, membership: dict[str, np.ndarray], 
                 opt_channel_names=list(sample.pns) + gate_ids,
                 metadata_dict=metadata,
             )
+        if os.name != "nt":
+            umask = os.umask(0)
+            os.umask(umask)
+            os.chmod(tmp, 0o666 & ~umask)  # mkstemp creates 0o600
         os.replace(tmp, path)
     except BaseException as exc:
         tmp.unlink(missing_ok=True)

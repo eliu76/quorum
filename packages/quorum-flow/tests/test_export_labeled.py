@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import os
 from pathlib import Path
 
 import flowio
@@ -143,3 +144,37 @@ def test_read_labels_ignores_files_without_labels(tmp_path, fcs_paths):
 
 def test_export_error_is_named():
     assert issubclass(ExportError, QuorumFlowError)
+
+
+def _spillover_text(fd: flowio.FlowData) -> str | None:
+    return next((v for k, v in fd.text.items() if k.lower().lstrip("$") == "spillover"), None)
+
+
+def test_spillover_kept_verbatim(tmp_path, fcs_paths):
+    sample = load_sample(fcs_paths["spill_31.fcs"])
+    expected = sample.metadata["spillover"]
+    mask = np.zeros(len(sample.events), dtype=bool)
+    mask[::2] = True
+    out = export_labeled_fcs(sample, {"g": mask}, tmp_path / "out.fcs")
+    _, fd = _read_all(out)
+    assert _spillover_text(fd) == expected
+
+
+def test_non_float_input_datatype_exports(tmp_path, basic, membership):
+    integer = dataclasses.replace(basic, metadata={**basic.metadata, "datatype": "I"})
+    out = export_labeled_fcs(integer, membership, tmp_path / "out.fcs")
+    events, fd = _read_all(out)
+    n = basic.events.shape[1]
+    assert fd.text["datatype"].upper() == "F"
+    assert np.array_equal(events[:, :n], basic.events)
+    assert np.array_equal(read_labels(out)["bright"], membership["bright"])
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permissions only")
+def test_output_permissions_follow_umask(tmp_path, basic, membership):
+    old = os.umask(0o022)
+    try:
+        out = export_labeled_fcs(basic, membership, tmp_path / "out.fcs")
+    finally:
+        os.umask(old)
+    assert out.stat().st_mode & 0o777 == 0o644
