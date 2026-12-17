@@ -31,6 +31,8 @@ class _Server:
     def __init__(self) -> None:
         self.routes: dict[str, bytes] = {}
         self.drop_once: set[str] = set()
+        self.honor_range = True
+        self.lie_range = False  # answer 206 but restart the body at byte 0
         self.requests: list[tuple[str, str | None]] = []
         self.base = ""
 
@@ -41,8 +43,9 @@ def _make_handler(state: _Server) -> type[BaseHTTPRequestHandler]:
             pass
 
         def do_GET(self) -> None:  # noqa: N802
-            rng = self.headers.get("Range")
-            state.requests.append((self.path, rng))
+            rng = self.headers.get("Range") if state.honor_range else None
+            asked = self.headers.get("Range")
+            state.requests.append((self.path, asked))
             data = state.routes.get(self.path)
             if data is None:
                 self.send_response(404)
@@ -58,6 +61,8 @@ def _make_handler(state: _Server) -> type[BaseHTTPRequestHandler]:
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
+            if state.lie_range and rng:
+                start = 0
             body = data[start:]
             self.send_response(206 if rng else 200)
             if rng:
@@ -92,7 +97,7 @@ def server() -> Iterator[_Server]:
 
 @pytest.fixture
 def client() -> Iterator[httpx.Client]:
-    with httpx.Client(follow_redirects=True) as c:
+    with httpx.Client(follow_redirects=True, trust_env=False) as c:
         yield c
 
 
@@ -117,6 +122,85 @@ def test_download_resumes(server: _Server, client: httpx.Client, tmp_path: Path)
     assert dest.read_bytes() == PAYLOAD
     assert not part.exists()
     assert server.requests[-1] == ("/f.bin", f"bytes={have}-")
+
+
+def _stale_part(dest: Path, content: bytes) -> Path:
+    part = dest.with_name(dest.name + ".part")
+    part.write_bytes(content)
+    return part
+
+
+def test_server_ignoring_range_restarts_from_zero(
+    server: _Server, client: httpx.Client, tmp_path: Path
+) -> None:
+    server.routes["/f.bin"] = PAYLOAD
+    server.honor_range = False
+    dest = tmp_path / "f.bin"
+    _stale_part(dest, PAYLOAD[:1000])
+    download(server.base + "/f.bin", dest, client=client)
+    assert dest.read_bytes() == PAYLOAD
+
+
+def test_206_starting_elsewhere_is_not_appended(
+    server: _Server, client: httpx.Client, tmp_path: Path
+) -> None:
+    server.routes["/f.bin"] = PAYLOAD
+    server.lie_range = True
+    dest = tmp_path / "f.bin"
+    _stale_part(dest, PAYLOAD[:1000])
+    download(server.base + "/f.bin", dest, client=client)
+    assert dest.read_bytes() == PAYLOAD
+
+
+def test_416_with_complete_part_is_accepted(
+    server: _Server, client: httpx.Client, tmp_path: Path
+) -> None:
+    server.routes["/f.bin"] = PAYLOAD
+    dest = tmp_path / "f.bin"
+    _stale_part(dest, PAYLOAD)
+    download(server.base + "/f.bin", dest, client=client)
+    assert dest.read_bytes() == PAYLOAD
+    assert server.requests == [("/f.bin", f"bytes={len(PAYLOAD)}-")]
+
+
+def test_416_with_oversized_stale_part_refetches(
+    server: _Server, client: httpx.Client, tmp_path: Path
+) -> None:
+    server.routes["/f.bin"] = PAYLOAD
+    dest = tmp_path / "f.bin"
+    _stale_part(dest, PAYLOAD + b"extra stale bytes")
+    download(server.base + "/f.bin", dest, client=client)  # no checksum supplied
+    assert dest.read_bytes() == PAYLOAD
+    assert server.requests[-1] == ("/f.bin", None)
+
+
+def test_stale_part_with_checksum_is_caught(
+    server: _Server, client: httpx.Client, tmp_path: Path
+) -> None:
+    server.routes["/f.bin"] = PAYLOAD
+    dest = tmp_path / "f.bin"
+    sha = hashlib.sha256(PAYLOAD).hexdigest()
+    _stale_part(dest, b"\xff" * 1000)  # foreign bytes, shorter than the remote file
+    with pytest.raises(ChecksumMismatchError):
+        download(server.base + "/f.bin", dest, sha, client=client)
+    assert not dest.exists()
+    assert not dest.with_name("f.bin.part").exists()
+    assert download(server.base + "/f.bin", dest, sha, client=client).read_bytes() == PAYLOAD
+
+
+def test_mismatch_after_resume_deletes_part(
+    server: _Server, client: httpx.Client, tmp_path: Path
+) -> None:
+    server.routes["/f.bin"] = PAYLOAD
+    server.drop_once.add("/f.bin")
+    dest = tmp_path / "f.bin"
+    with pytest.raises(DownloadError):
+        download(server.base + "/f.bin", dest, "0" * 64, client=client)
+    with pytest.raises(ChecksumMismatchError):
+        download(server.base + "/f.bin", dest, "0" * 64, client=client)
+    assert server.requests[-1][1] is not None  # the second call did resume
+    assert not dest.exists()
+    assert not dest.with_name("f.bin.part").exists()
 
 
 def test_checksum_mismatch_raises(server: _Server, client: httpx.Client, tmp_path: Path) -> None:
@@ -366,6 +450,44 @@ def test_committed_datasets_yaml() -> None:
         assert not any(k in e for k in ("sha256", "md5", "checksum"))  # never invent checksums
         if e.get("manual"):
             assert e["instructions"]
+
+
+def test_registry_data_dir_relative_kept_absolute_omitted(
+    client: httpx.Client, tmp_path: Path
+) -> None:
+    cfg = _write_config(
+        tmp_path / "datasets.yaml",
+        [{"id": "h", "name": "H", "source": "dryad", "manual": True, "instructions": "x"}],
+    )
+    rel = _load(build_registry(cfg, Path("rel-data"), False, client=client))
+    assert rel["data_dir"] == "rel-data"
+    assert "generated_utc" in rel
+    absolute = _load(build_registry(cfg, tmp_path / "abs", False, client=client))
+    assert absolute["data_dir"] == "<absolute path omitted>"
+    assert str(tmp_path) not in (tmp_path / "registry.yaml").read_text(encoding="utf-8")
+
+
+def test_main_returns_1_when_every_non_manual_dataset_failed(tmp_path: Path) -> None:
+    cfg = _write_config(
+        tmp_path / "datasets.yaml",
+        [
+            {"id": "a", "name": "A", "source": "mystery"},
+            {"id": "b", "name": "B", "source": "bioconductor", "manual": True, "instructions": "x"},
+        ],
+    )
+    assert main(["--config", str(cfg), "--data-dir", str(tmp_path / "d")]) == 1
+    assert (tmp_path / "registry.yaml").exists()
+
+
+def test_main_returns_0_when_some_dataset_succeeds_or_skipped(tmp_path: Path) -> None:
+    cfg = _write_config(
+        tmp_path / "datasets.yaml",
+        [
+            {"id": "a", "name": "A", "source": "mystery"},
+            {"id": "b", "name": "B", "source": "zenodo", "record": "1", "large": True},
+        ],
+    )
+    assert main(["--config", str(cfg), "--data-dir", str(tmp_path / "d")]) == 0
 
 
 def test_main_writes_registry_and_exits_zero(tmp_path: Path) -> None:

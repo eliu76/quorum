@@ -111,6 +111,22 @@ def _client_or(client: httpx.Client | None) -> Iterator[httpx.Client]:
         yield own
 
 
+def _range_total(header: str | None) -> int | None:
+    """Total size from ``Content-Range: bytes */N`` or ``bytes a-b/N``."""
+    if not header or "/" not in header:
+        return None
+    total = header.rsplit("/", 1)[1].strip()
+    return int(total) if total.isdigit() else None
+
+
+def _range_start(header: str | None) -> int | None:
+    """First byte from ``Content-Range: bytes a-b/N``."""
+    if not header or not header.startswith("bytes "):
+        return None
+    first = header[len("bytes ") :].split("-", 1)[0].strip()
+    return int(first) if first.isdigit() else None
+
+
 def download(
     url: str,
     dest: Path,
@@ -141,11 +157,21 @@ def download(
     try:
         with _client_or(client) as http, http.stream("GET", url, headers=headers) as resp:
             if resp.status_code == 416 and offset:
-                pass  # the part file already holds the whole body; verify it below
+                if _range_total(resp.headers.get("Content-Range")) != offset:
+                    part.unlink()  # stale or foreign part: start again with a plain GET
+                    return download(
+                        url, dest, expected_sha256, expected_md5=expected_md5, client=http
+                    )
+                # the part file already holds the whole body; verified below
             else:
                 if resp.status_code >= 400:
                     raise DownloadError(f"{url}: HTTP {resp.status_code}")
                 resumed = resp.status_code == 206 and offset > 0
+                if resumed and _range_start(resp.headers.get("Content-Range")) != offset:
+                    part.unlink()  # the server answered from a different position
+                    return download(
+                        url, dest, expected_sha256, expected_md5=expected_md5, client=http
+                    )
                 length = resp.headers.get("Content-Length")
                 want = int(length) + (offset if resumed else 0) if length else None
                 with open(part, "ab" if resumed else "wb") as fh:
@@ -363,7 +389,8 @@ def build_registry(
     out = config.with_name("registry.yaml")
     doc = {
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "data_dir": str(data_dir),
+        # the registry is committed: keep a relative path as given, never leak a local absolute one
+        "data_dir": "<absolute path omitted>" if data_dir.is_absolute() else data_dir.as_posix(),
         "include_large": include_large,
         "datasets": [asdict(r) for r in records],
     }
@@ -387,7 +414,8 @@ def main(argv: list[str] | None = None) -> int:
         extra = d["error"] or ""
         print(f"{d['id']}: {d['status']} {extra}".rstrip())
     print(f"registry: {out}")
-    return 0
+    attempted = [d["status"] for d in doc["datasets"] if d["status"] != "needs_manual"]
+    return 1 if attempted and all(st == "failed" for st in attempted) else 0
 
 
 if __name__ == "__main__":
