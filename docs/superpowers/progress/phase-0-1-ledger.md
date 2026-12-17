@@ -50,3 +50,7 @@ Task 9: complete (commits fd9d974..c27de42, review clean)
 Ruling: supersedes F26 — unknown- and viability-role channels get the marker transform (logicle/asinh); scatter/time linear — an unlabeled detector (e.g. FITC-A) is still a fluorescence channel and gates may use it — cost if wrong: one-line change in default_transforms.
 Task 10: minors (deferred): all-zero marker channel with no $PnR makes default_transforms raise for the whole sample (watch in real-data check, Task 17); hypothesis range not 0..2^18 (ad hoc check passed); _build ignores extra params.
 Task 10: complete (commits e40c3d2..bcca92e, review clean)
+Task 11 notes for Task 13: sanitize gate ids to xs:ID (quadrant '++' invalid in GatingML); map tree compensated flag to a FlowKit comp matrix on export. Boolean gates AND in their own parent.
+Task 11: minors (deferred): dead median div in test_quadrant_partition; misnamed test_polygon_in_transformed_space; no polygon/ellipse boundary-point tests; rectangle allows lo==hi; NaN events fall in '-' quadrants (FlowKit excludes); GatingTree typed list[Any].
+Task 11 notes for Task 13: group four QuadrantGates into one FlowKit QuadrantGate with Quadrant ids + divider refs; express FlowKit operand `complement` via `not`.
+Task 11: complete (commits 3dfc182..b4bb02e, review clean)
