@@ -6,10 +6,13 @@ import json
 import time
 from pathlib import Path
 
+import flowkit as fk
 import numpy as np
 import pytest
 
 from quorum_flow.errors import InvalidArgumentError
+from quorum_flow.export.flowjo import population_name
+from quorum_flow.export.gatingml import gate_name_map
 from quorum_flow.export.labeled_fcs import read_labels
 from quorum_flow.gates import GatingTree
 from quorum_flow.io.load import load_sample
@@ -85,11 +88,67 @@ def test_labeled_export_matches_membership(slice_run: dict[str, object], fixture
         np.testing.assert_array_equal(labels[gid], mask)
 
 
+def _tree_and_membership(fixture_dir: Path) -> tuple[GatingTree, dict[str, np.ndarray]]:
+    tree = GatingTree.from_yaml((fixture_dir / "basic_31.gates.yaml").read_text("utf-8"))
+    return tree, tree.membership(load_sample(fixture_dir / "basic_31.fcs"))
+
+
+def test_gatingml_output_reimports_with_exact_membership(
+    slice_run: dict[str, object], fixture_dir: Path
+) -> None:
+    out = slice_run["out"]
+    assert isinstance(out, Path)
+    tree, expected = _tree_and_membership(fixture_dir)
+    strategy = fk.parse_gating_xml(str(out / "gates.xml"))
+    sample = fk.Sample(str(fixture_dir / "basic_31.fcs"), preprocess=False, subsample=0)
+    session = fk.Session(gating_strategy=strategy, fcs_samples=[sample])
+    session.analyze_samples(use_mp=False)
+    for gid, fkname in gate_name_map(tree).items():
+        theirs = session.get_gate_membership(sample.id, fkname)
+        assert np.array_equal(expected[gid], theirs), gid
+
+
+def test_flowjo_output_reimports_with_exact_membership(
+    slice_run: dict[str, object], fixture_dir: Path
+) -> None:
+    out = slice_run["out"]
+    assert isinstance(out, Path)
+    tree, expected = _tree_and_membership(fixture_dir)
+    names = {g.id: g.id for g in tree.gates}
+    sample = fk.Sample(str(fixture_dir / "basic_31.fcs"), preprocess=False, subsample=0)
+    ws = fk.Workspace(str(out / "workspace.wsp"), fcs_samples=[sample])
+    ws.analyze_samples(sample_id=sample.id, use_mp=False)
+    for gid in names:
+        theirs = ws.get_gate_membership(sample.id, population_name(gid, names))
+        assert np.array_equal(expected[gid], theirs), gid
+
+
+def test_report_records_exact_round_trips(slice_run: dict[str, object]) -> None:
+    out = slice_run["out"]
+    assert isinstance(out, Path)
+    report = json.loads((out / "report.json").read_text("utf-8"))
+    assert report["round_trip"] == {
+        "labeled_fcs": {"exact": True, "mismatched_gates": []},
+        "gatingml": {"exact": True, "mismatched_gates": []},
+        "flowjo": {"exact": True, "mismatched_gates": []},
+    }
+
+
+def test_labeled_reread_matches_report_counts(slice_run: dict[str, object]) -> None:
+    out = slice_run["out"]
+    assert isinstance(out, Path)
+    report = json.loads((out / "report.json").read_text("utf-8"))
+    labels = read_labels(out / "labeled.fcs")
+    assert set(labels) == set(report["event_counts"])
+    for gid, counts in report["event_counts"].items():
+        assert int(np.count_nonzero(labels[gid])) == counts["predicted"], gid
+
+
 def test_gates_are_authored_not_fitted(fixture_dir: Path) -> None:
     """The YAML must document its derivation from the generator's known means (not truth)."""
     text = (fixture_dir / "basic_31.gates.yaml").read_text("utf-8")
     assert "make_fixtures.py" in text
-    assert "truth" in text  # states explicitly that truth masks were not used
+    assert "basic_31.fcs.truth.npz was never opened" in text
 
 
 def test_no_truth_file_skips_scoring(tmp_path: Path, fixture_dir: Path) -> None:
