@@ -29,15 +29,18 @@ def stratified_subsample(
 ) -> np.ndarray:
     """Choose exactly ``n`` event indices, over-representing rare regions of marker space.
 
-    ``events`` should already be in transformed space. Events are binned on the given
-    ``channels`` (``bins`` equal-width bins per channel over its [min, max]; a constant
-    channel is one bin). With ``bins=None`` the count is chosen from the dimensionality d
-    so the grid is not mostly singletons:
-    ``clamp(round(2 * (n / max(floor, 1)) ** (1 / d)), 2, 32)``. The factor 2 is
-    empirical: without it basic_31's 0.05% double-positive population shares coarse
-    (3-per-channel) cells with a large cluster and only ~10 of 50 survive. A fine explicit
-    grid on many channels (e.g. ``bins=32`` on 6 channels) makes nearly every bin a
-    singleton and can lose rare populations.
+    ``events`` must be a 2-D array, already in transformed space; the selected channels
+    must be finite. Events are binned on the given ``channels`` (``bins`` equal-width bins
+    per channel over its [min, max]; a constant channel is one bin). With ``bins=None``
+    the count is chosen from the dimensionality d so the grid is not mostly singletons:
+    ``clamp(round(2 * (n / max(floor, 1)) ** (1 / d)), 2, 32)``. A fine explicit grid on
+    many channels (e.g. ``bins=32`` on 6 channels) makes nearly every bin a singleton and
+    can lose rare populations.
+
+    The factor of 2 was tuned on one synthetic fixture (basic_31, d=6, n=5000): bins 4-6
+    keep the rare population, 3 and >=7 do not. It is unvalidated on real data and should
+    be revisited at the Task 17 real-data check; if that check fails, the alternative is an
+    occupancy-targeted search for the bin count.
 
     Per-bin quota is ``min(floor, bin_size)``. Bins are served smallest first (ties broken
     at random) until ``n`` is exhausted, so ``floor`` is a
@@ -55,10 +58,14 @@ def stratified_subsample(
         raise InvalidArgumentError(f"floor must be >= 0, got {floor}")
     if len(channels) == 0:
         raise InvalidArgumentError("channels must not be empty")
+    if events.ndim != 2:
+        raise InvalidArgumentError(f"events must be 2-D, got {events.ndim}-D")
     n_cols = events.shape[1]
     for c in channels:
         if not 0 <= c < n_cols:
             raise InvalidArgumentError(f"channel index {c} out of range for {n_cols} columns")
+    if not np.isfinite(events[:, list(channels)]).all():
+        raise InvalidArgumentError("selected channels contain non-finite values (NaN or inf)")
     total = events.shape[0]
     if bins is None:
         auto = round(2 * (n / max(floor, 1)) ** (1 / len(channels)))

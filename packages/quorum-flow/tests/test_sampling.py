@@ -35,8 +35,6 @@ def test_rare_population_survives(basic: tuple[np.ndarray, np.ndarray]) -> None:
     idx = stratified_subsample(events, n=5000, seed=1, channels=MARKERS)
     kept = int(rare[idx].sum())
     assert kept >= min(int(rare.sum()), 20)
-    # uniform sampling would keep ~2.5 of 50; stratification must do far better
-    assert kept > 10
 
 
 def test_seeded(basic: tuple[np.ndarray, np.ndarray]) -> None:
@@ -112,3 +110,18 @@ def test_invalid_arguments(kwargs: dict[str, object]) -> None:
     args.update(kwargs)
     with pytest.raises(InvalidArgumentError):
         stratified_subsample(np.zeros((20, 2)), **args)  # type: ignore[arg-type]
+
+
+def test_events_must_be_2d() -> None:
+    with pytest.raises(InvalidArgumentError):
+        stratified_subsample(np.zeros(20), 5, 0, [0])
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_non_finite_selected_channel_rejected(bad: float) -> None:
+    events = np.zeros((20, 2))
+    events[3, 1] = bad
+    with pytest.raises(InvalidArgumentError):
+        stratified_subsample(events, 5, 0, [1])
+    # a non-finite value in an unselected channel is irrelevant
+    assert len(stratified_subsample(events, 5, 0, [0])) == 5
