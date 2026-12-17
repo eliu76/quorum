@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel
@@ -10,12 +11,16 @@ MarkerState = Literal["+", "-", "lo", "hi"]
 
 
 def normalize_antigen(name: str) -> str:
-    """Upper-case, strip spaces and hyphens, spell gamma-delta as GD.
+    """Upper-case, strip spaces and hyphens, spell gamma-delta as GD, lone delta as D.
 
-    ``HLA-DR`` -> ``HLADR``; ``TCRgd`` and ``TCRγδ`` -> ``TCRGD``.
+    ``HLA-DR`` -> ``HLADR``; ``TCRgd`` and ``TCRγδ`` -> ``TCRGD``;
+    ``Vδ2``, ``Vdelta2`` and ``Vd2`` -> ``VD2``.
+
+    Copied into ``quorum_flow.channels``; ``test_schema.py`` checks the two stay in parity.
     """
-    s = name.replace("γδ", "gd").replace("ΓΔ", "gd")
-    return s.upper().replace(" ", "").replace("-", "")
+    s = name.replace("γδ", "gd").replace("ΓΔ", "gd").replace("δ", "d").replace("Δ", "D")
+    s = s.upper().replace(" ", "").replace("-", "")
+    return re.sub(r"(?<=V)DELTA(?=\d)", "D", s)
 
 
 class Channel(BaseModel):

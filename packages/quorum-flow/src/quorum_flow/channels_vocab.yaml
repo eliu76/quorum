@@ -1,0 +1,74 @@
+# Vocabulary for quorum_flow.channels. Matching is case-insensitive.
+# Fluorochromes: canonical spellings; "-" and " " inside an entry match any of "-", "_", " " or nothing.
+fluorochromes:
+  - PE-Cy5.5
+  - PE-Cy5
+  - PE-Cy7
+  - PE-CF594
+  - PE-Dazzle594
+  - PerCP-Cy5.5
+  - PerCP-eFluor710
+  - PerCP
+  - APC-Cy7
+  - APC-H7
+  - APC-Fire750
+  - APC-R700
+  - Alexa Fluor 488
+  - Alexa Fluor 647
+  - Alexa Fluor 700
+  - Pacific Blue
+  - Pacific Orange
+  - FITC
+  - PE
+  - APC
+  - BUV395
+  - BUV496
+  - BUV563
+  - BUV661
+  - BUV737
+  - BUV805
+  - BV421
+  - BV480
+  - BV510
+  - BV570
+  - BV605
+  - BV650
+  - BV711
+  - BV750
+  - BV786
+  - BB515
+  - BB700
+  - AF488
+  - AF647
+  - AF700
+  - eFluor450
+  - eFluor660
+# Regex alternatives (searched in the label with spaces, "-", "_", "/" removed, upper-case)
+# that identify a viability dye.
+viability:
+  - LIVEDEAD
+  - VIABILITY
+  - ZOMBIE
+  - FVS\d*
+  - FIXABLEVIAB
+  - 7AAD
+  - DAPI
+  - ^PI$
+  - CISPLATIN
+# Mouse antigen names -> human equivalents, keyed by normalized antigen.
+antigen_aliases:
+  CD3E: CD3
+  CD8A: CD8
+  CD8B: CD8
+  CD4A: CD4
+# Clone / vendor codes used as channel names -> antigen, keyed by normalized code.
+clones:
+  OKT3: CD3
+  UCHT1: CD3
+  SP34: CD3
+  OKT4: CD4
+  RPAT4: CD4
+  SK3: CD4
+  SK1: CD8
+  RPAT8: CD8
+  HI30: CD45

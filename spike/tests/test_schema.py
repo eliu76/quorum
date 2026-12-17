@@ -107,7 +107,9 @@ def test_markers_normalized() -> None:
         ("cd4", "CD4"),
         ("TCRγδ", "TCRGD"),
         ("TCRgd", "TCRGD"),
-        ("TCR Vδ2", "TCRVΔ2"),
+        ("TCR Vδ2", "TCRVD2"),
+        ("TCR Vdelta2", "TCRVD2"),
+        ("TCRVd2", "TCRVD2"),
         (" CD 45 RA ", "CD45RA"),
     ],
 )
@@ -153,3 +155,17 @@ def test_structural_and_off_panel_split_matches_validate_against() -> None:
         h.structural_problems(panel)
         + [f"population 'A' uses marker {m!r} not in panel" for m in ["ZZZ9"]]
     )
+
+
+PARITY_CASES = [
+    "HLA-DR", "cd4", "TCRγδ", "TCRΓΔ", "TCRgd", "TCR Vδ2", "TCR Vdelta2", "TCR Vd2",
+    "Vδ2", " CD 45 RA ", "CD3e", "Ki-67", "", "PD-1", "CD45RA", "γδ T",
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("raw", PARITY_CASES)
+def test_normalize_antigen_parity_with_quorum_flow(raw: str) -> None:
+    """quorum_flow carries a deliberate copy; it must not drift from the spike original."""
+    from quorum_flow.channels import normalize_antigen as flow_normalize
+
+    assert flow_normalize(raw) == normalize_antigen(raw)
