@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,12 +37,17 @@ class LoadedSample:
     compensated: bool = False
 
 
-def _check_header(path: Path) -> None:
+def _read_bytes(path: Path) -> bytes:
+    """Read the whole file so no handle outlives this call, even if parsing fails."""
     try:
         with open(path, "rb") as fh:
-            head = fh.read(6)
+            return fh.read()
     except OSError as exc:
         raise FCSReadError(path, f"cannot read file: {exc}") from exc
+
+
+def _check_header(path: Path, data: bytes) -> None:
+    head = data[:6]
     if head in _SUPPORTED_VERSIONS:
         return
     if head.startswith(b"FCS"):
@@ -68,9 +74,10 @@ def load_sample(path: str | Path, max_events: int | None = None, seed: int = 0) 
     ``max_events`` keeps a seeded random subset (original event order preserved).
     """
     path = Path(path)
-    _check_header(path)
+    data = _read_bytes(path)
+    _check_header(path, data)
     try:
-        sample = fk.Sample(path, preprocess=False, subsample=0)
+        sample = fk.Sample(io.BytesIO(data), preprocess=False, subsample=0)
     except FCSParsingError as exc:
         raise TruncatedFCSError(path, str(exc)) from exc
     except KeyError as exc:

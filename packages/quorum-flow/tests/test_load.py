@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import gc
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -101,3 +103,20 @@ def test_max_events_seeded(fixture_dir: Path) -> None:
     assert not np.array_equal(a.events, c.events)
     assert full.events.shape[0] > 500
     assert load_sample(p, max_events=10**9).events.shape == full.events.shape
+
+
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize(
+    ("name", "error"),
+    [
+        ("not_fcs.fcs", NotFCSError),
+        ("truncated.fcs", TruncatedFCSError),
+        ("missing_keywords.fcs", MissingKeywordError),
+    ],
+)
+def test_no_resource_warning_on_corrupt(fixture_dir: Path, name: str, error: type) -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", ResourceWarning)
+        with pytest.raises(error):
+            load_sample(fixture_dir / name)
+        gc.collect()
