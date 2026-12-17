@@ -37,3 +37,8 @@ Task 6 review: Needs fixes. Important #1: no .gitattributes -> not_fcs.fcs gets 
 Task 6 fix round 1: 6175e70 (.gitattributes, rare==50, einsum, narrowed raises).
 Task 6: minor (deferred): gitattributes test should skip when not in a git checkout.
 Task 6: complete (commits 7d2286e..6175e70, review clean after 1 fix round)
+Ruling: load_sample reads bytes and passes BytesIO to FlowKit — FlowKit leaks handles on errors (Windows file locks) — cost if wrong: ~2x peak memory on large files (revisit when huge-file support is built).
+Task 7 review: Needs fixes (raw EOFError on short truncation; weak TDD evidence). Fix round 1: 1be74a9 (test-first).
+Task 7: minors (deferred): test_load.py:189 exempts 6-byte cut from __cause__ check; IndexError/struct.error branches untested; $COMP keyword not parsed; ~2x peak memory from BytesIO.
+Task 7: complete (commits 4136c99..1be74a9, review clean after 1 fix round)
+Ruling: builders from Task 8 on are told explicitly to record a behavioural RED (not ModuleNotFoundError) before implementing — two builders skipped TDD — cost if wrong: slightly longer builder turns.
