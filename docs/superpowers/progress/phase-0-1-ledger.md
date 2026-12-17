@@ -67,3 +67,7 @@ Ruling: FlowJo population names keep original ids except '/' -> '_' (FlowKit's r
 Ruling: export refuses a compensated tree + uncompensated sample without spillover= — ambiguous matrix — cost if wrong: callers pass the compensated sample.
 Task 13: minors (deferred): FlowJo round trip uses midpoint coords only (no boundary events); FlowKit matrix has no transforms:id; logicle polygon fidelity in real FlowJo unproven (Phase 6 FlowJo trial).
 Task 13: complete (commits 57c4951..a627973, review clean after 1 fix round)
+Ruling: subsampling default bins = clamp(round(2*(n/floor)^(1/d)),2,32) — grid binning with fixed 32 bins/dim fails on 6+ channels; factor 2 is empirical on one fixture — cost if wrong: rare populations under-sampled on real panels; revisit on real data (Task 17 / Phase 2 rare-event check).
+Task 14 review: Approved; minors folded (input validation, docstring honesty): 0620c1d.
+Task 14: minors (deferred): docstring says ">=7 do not keep" (7 keeps ~35/50, 8 keeps 29; fully keeps only 4-6); ragged docstring wrap; occupancy-targeted bin search if Task 17 shows rare loss.
+Task 14: complete (commits 89e342b..0620c1d, review clean)
