@@ -41,13 +41,16 @@ def compensate(
     sample is returned unchanged after one warning. ``already_compensated=True`` is an
     explicit statement that the events carry no spillover (for example spectral unmixing):
     the sample is only marked compensated. It is never auto-detected.
+
+    The returned sample's ``spillover`` is the matrix actually applied (``None`` when
+    none was), so exports of a compensated tree use the matrix the events were corrected with.
     """
     if sample.compensated:
         raise CompensationError(
             f"{sample.path} is already compensated; refusing to compensate it twice"
         )
     if already_compensated:
-        return dataclasses.replace(sample, compensated=True)
+        return dataclasses.replace(sample, compensated=True, spillover=None)
     matrix = override if override is not None else sample.spillover
     if matrix is None:
         warnings.warn(
@@ -67,4 +70,4 @@ def compensate(
     idx = [sample.pnn.index(n) for n in names]
     events = sample.events.copy()
     events[:, idx] = events[:, idx] @ np.linalg.inv(matrix.to_numpy(dtype=float))
-    return dataclasses.replace(sample, events=events, compensated=True)
+    return dataclasses.replace(sample, events=events, compensated=True, spillover=matrix)

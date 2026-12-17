@@ -7,9 +7,10 @@ the transform of its channel, so FlowKit applies the same transform before compa
 
 Compensation follows ``GatingTree.compensated``: a compensated tree references the sample's
 spillover matrix (FlowKit compensates the whole event table with it); an uncompensated
-tree references ``uncompensated``. A compensated tree whose sample has no spillover matrix
-(for example spectral data marked ``already_compensated``) is exported as ``uncompensated``
-because the events in the file already carry no spillover.
+tree references ``uncompensated``. The matrix is ``spillover=`` if given, else
+``sample.spillover`` (which
+``compensate`` sets to the matrix it applied); a compensated tree with neither raises
+``ExportError`` rather than guessing.
 
 Gate ids become valid ``xs:ID`` names (letters, digits and underscores, not starting with
 a digit); :func:`gate_name_map` gives the mapping back to the tree's ids. Our four
@@ -31,7 +32,7 @@ from quorum_flow.channels import ChannelInfo
 from quorum_flow.errors import ExportError, TransformError
 from quorum_flow.gates import GatingTree
 from quorum_flow.io.load import LoadedSample
-from quorum_flow.transforms import TransformSpec, _build
+from quorum_flow.transforms import TransformSpec, to_flowkit_transform
 
 _INVALID = re.compile(r"[^A-Za-z0-9_]")
 _COMP_ID = "spillover"
@@ -71,7 +72,14 @@ def resolve_spillover(
     """The matrix a compensated tree is exported with, or None for ``uncompensated``."""
     if not tree.compensated:
         return None
-    return spillover if spillover is not None else sample.spillover
+    matrix = spillover if spillover is not None else sample.spillover
+    if matrix is None:
+        raise ExportError(
+            "the gating tree is compensated but no spillover matrix is known for "
+            f"{sample.path} (for example already_compensated=True without a matrix); "
+            "pass the matrix the events were compensated with as spillover="
+        )
+    return matrix
 
 
 def flowkit_sample(sample: LoadedSample) -> fk.Sample:
@@ -168,7 +176,7 @@ class _Builder:
     def _xform_ref(self, gate: Any, spec: TransformSpec) -> str | None:
         if spec not in self.xform_ids:
             try:
-                transform = _build(spec)
+                transform = to_flowkit_transform(spec)
             except TransformError as exc:
                 raise ExportError(f"{gate.kind} gate {gate.id!r}: {exc}") from exc
             if transform is None:

@@ -20,8 +20,7 @@ Exports are proven by re-import with FlowKit and exact per-event membership.
   - The spillover matrix is also copied into each `Sample` element, because FlowKit writes
     it at workspace level only but reads it per sample. Opening the file in FlowJo itself
     has not been tested.
-- A compensated tree is exported with the sample's `$SPILLOVER` (or the `spillover`
-  argument); with no matrix (for example spectral data marked `already_compensated`) it is
-  exported as `uncompensated`.
+- A compensated tree is exported with the `spillover` argument, else the sample's `spillover`
+  (`compensate` sets it to the matrix it applied); with neither, export raises `ExportError`.
 - Samples loaded with `max_events` cannot be exported to FlowJo (the workspace points at
   the whole file).

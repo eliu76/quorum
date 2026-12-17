@@ -102,3 +102,12 @@ def test_flowjo_subsampled_sample_is_rejected(tmp_path, fcs_paths):
     small = load_sample(fcs_paths["basic_31.fcs"], max_events=1000)
     with pytest.raises(ExportError, match="subsample"):
         export_flowjo(GatingTree(gates), small, channels, tmp_path / "x.wsp")
+
+
+def test_flowjo_compensated_tree_without_matrix_requires_explicit_spillover(tmp_path, fcs_paths):
+    raw = load_sample(fcs_paths["spill_31.fcs"])
+    channels = normalize_channels(raw.pnn, raw.pns)
+    gated = compensate(raw, already_compensated=True)
+    gates, _, _ = simple_gates(gated, channels)
+    with pytest.raises(ExportError, match="spillover="):
+        export_flowjo(GatingTree(gates, compensated=True), gated, channels, tmp_path / "n.wsp")

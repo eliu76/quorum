@@ -183,3 +183,29 @@ def test_compensation_is_part_of_the_exported_space(tmp_path, fcs_paths):
     plain_ours = plain_tree.membership(raw)
     assert all(np.array_equal(plain_ours[g], plain_fk[g]) for g in names)
     assert any(not np.array_equal(comp_fk[g], plain_fk[g]) for g in names)
+
+
+def test_override_compensated_sample_exports_with_the_override_matrix(tmp_path, fcs_paths):
+    import pandas as pd
+
+    raw = load_sample(fcs_paths["spill_31.fcs"])
+    channels = normalize_channels(raw.pnn, raw.pns)
+    names = ["FITC-A", "PE-A", "APC-A"]
+    override = pd.DataFrame(np.eye(3), index=names, columns=names)
+    override.loc["FITC-A", "PE-A"] = 0.3
+    gated = compensate(raw, override=override)
+    tree = full_tree(gated, channels, compensated=True, on_event=False)
+    out = export_gatingml(tree, gated, channels, tmp_path / "o.xml")
+    theirs = fk_membership(out, raw.path, gate_name_map(tree))
+    for gid, m in tree.membership(gated).items():
+        assert np.array_equal(m, theirs[gid]), gid
+
+
+def test_compensated_tree_without_matrix_requires_explicit_spillover(tmp_path, fcs_paths):
+    raw = load_sample(fcs_paths["spill_31.fcs"])
+    channels = normalize_channels(raw.pnn, raw.pns)
+    gated = compensate(raw, already_compensated=True)
+    tree = full_tree(gated, channels, compensated=True, on_event=False)
+    with pytest.raises(ExportError, match="spillover="):
+        export_gatingml(tree, gated, channels, tmp_path / "n.xml")
+    assert not (tmp_path / "n.xml").exists()

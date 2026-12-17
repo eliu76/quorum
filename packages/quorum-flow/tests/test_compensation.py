@@ -112,3 +112,18 @@ def test_not_reapplied(spill: LoadedSample) -> None:
         compensate(once)
     with pytest.raises(CompensationError, match="already compensated"):
         compensate(dataclasses.replace(spill, compensated=True), already_compensated=True)
+
+
+def test_returned_spillover_is_the_matrix_applied(spill: LoadedSample) -> None:
+    half = pd.DataFrame(np.eye(3), index=FLUORS, columns=FLUORS)
+    half.loc["FITC-A", "PE-A"] = 0.5
+    out = compensate(spill, override=half)
+    assert out.spillover is not None
+    assert np.array_equal(out.spillover.to_numpy(), half.to_numpy())
+    assert list(out.spillover.columns) == FLUORS
+    # With no override the file matrix is the one applied.
+    from_file = compensate(spill)
+    assert spill.spillover is not None
+    assert np.array_equal(from_file.spillover.to_numpy(), spill.spillover.to_numpy())
+    # Declared already compensated: no matrix was applied, so none is reported.
+    assert compensate(spill, already_compensated=True).spillover is None

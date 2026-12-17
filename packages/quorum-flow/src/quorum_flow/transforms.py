@@ -52,7 +52,8 @@ def _check_finite(values: np.ndarray) -> np.ndarray:
     return arr
 
 
-def _build(spec: TransformSpec) -> fk.Transform | None:
+def to_flowkit_transform(spec: TransformSpec) -> fk.Transform | None:
+    """FlowKit transform for ``spec`` (``None`` for linear); raises :class:`TransformError`."""
     if spec.kind not in _REQUIRED:
         raise TransformError(f"unknown transform kind {spec.kind!r}")
     p = dict(spec.params)
@@ -74,7 +75,7 @@ def _build(spec: TransformSpec) -> fk.Transform | None:
 def apply_transform(values: np.ndarray, spec: TransformSpec) -> np.ndarray:
     """Transform raw values into the space gates are drawn in."""
     arr = _check_finite(values)
-    tr = _build(spec)
+    tr = to_flowkit_transform(spec)
     if tr is None:
         return np.array(arr, dtype=np.float64)
     result: np.ndarray = np.asarray(tr.apply(arr), dtype=np.float64)
@@ -84,7 +85,7 @@ def apply_transform(values: np.ndarray, spec: TransformSpec) -> np.ndarray:
 def invert_transform(values: np.ndarray, spec: TransformSpec) -> np.ndarray:
     """Map transformed values back to raw units."""
     arr = _check_finite(values)
-    tr = _build(spec)
+    tr = to_flowkit_transform(spec)
     if tr is None:
         return np.array(arr, dtype=np.float64)
     result: np.ndarray = np.asarray(tr.inverse(arr), dtype=np.float64)
