@@ -59,3 +59,11 @@ Task 12 review: Needs fixes (datatype copied -> non-float inputs fail; vacuous s
 Task 12 re-review 1: finding 2 open (vacuous assert left), new minor umask race fixed now. Fix round 2: ad8ff17.
 Task 12: minors (deferred): no /proc -> fixed 0o644 regardless of umask (macOS/BSD); datatype-I test uses float values (not true int encoding); fd leak if os.fdopen fails.
 Task 12: complete (commits 7d0960b..ad8ff17, review clean after 2 fix rounds)
+Ruling: compensate() returns the applied matrix in sample.spillover; exporters use spillover= or sample.spillover and raise ExportError when a compensated tree has no known matrix — prevents silently exporting gates in the wrong compensation space — cost if wrong: callers must pass spillover= in edge cases.
+Ruling: FlowKit `not` boolean exported with complement=False (FlowKit's not already negates); proven by per-event round trip.
+Task 13 notes: FlowJo export supports rectangle/polygon with linear/logicle only (ellipse, quadrant, boolean, asinh raise ExportError; README records it); spillover copied into each FlowJo Sample for FlowKit's reader; not opened in real FlowJo yet (Phase 6 trial).
+Task 13 review: Needs fixes (matrix id 'spillover' collides with a gate id). Fix round 1: a627973.
+Ruling: FlowJo population names keep original ids except '/' -> '_' (FlowKit's reader splits on '/') — cost if wrong: FlowJo users see '_' instead of '/'.
+Ruling: export refuses a compensated tree + uncompensated sample without spillover= — ambiguous matrix — cost if wrong: callers pass the compensated sample.
+Task 13: minors (deferred): FlowJo round trip uses midpoint coords only (no boundary events); FlowKit matrix has no transforms:id; logicle polygon fidelity in real FlowJo unproven (Phase 6 FlowJo trial).
+Task 13: complete (commits 57c4951..a627973, review clean after 1 fix round)
