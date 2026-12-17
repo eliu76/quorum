@@ -42,3 +42,5 @@ Task 7 review: Needs fixes (raw EOFError on short truncation; weak TDD evidence)
 Task 7: minors (deferred): test_load.py:189 exempts 6-byte cut from __cause__ check; IndexError/struct.error branches untested; $COMP keyword not parsed; ~2x peak memory from BytesIO.
 Task 7: complete (commits 4136c99..1be74a9, review clean after 1 fix round)
 Ruling: builders from Task 8 on are told explicitly to record a behavioural RED (not ModuleNotFoundError) before implementing — two builders skipped TDD — cost if wrong: slightly longer builder turns.
+Task 8: minors (deferred): dubious CD4A alias in channels_vocab.yaml; type-ignores in _vocab cache; no installed-wheel package-data test.
+Task 8: complete (commits d6587f0..bb19fbd, review clean)
