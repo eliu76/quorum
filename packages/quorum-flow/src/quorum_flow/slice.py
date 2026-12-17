@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Callable
 from importlib import metadata
 from pathlib import Path
 from typing import cast
@@ -66,30 +67,56 @@ def _verdict(expected: dict[str, np.ndarray], got: dict[str, np.ndarray]) -> dic
     return {"exact": not bad, "mismatched_gates": bad}
 
 
+def _gatingml_membership(
+    tree: GatingTree, fk_sample: fk.Sample, path: Path
+) -> dict[str, np.ndarray]:
+    session = fk.Session(gating_strategy=fk.parse_gating_xml(str(path)), fcs_samples=[fk_sample])
+    session.analyze_samples(use_mp=False)
+    return {
+        gid: session.get_gate_membership(fk_sample.id, name)
+        for gid, name in gate_name_map(tree).items()
+    }
+
+
+def _flowjo_membership(tree: GatingTree, fk_sample: fk.Sample, path: Path) -> dict[str, np.ndarray]:
+    names = gate_name_map(tree)  # the exact map the exporter writes workspace names from
+    ws = fk.Workspace(str(path), fcs_samples=[fk_sample])
+    ws.analyze_samples(sample_id=fk_sample.id, use_mp=False)
+    return {gid: ws.get_gate_membership(fk_sample.id, population_name(gid, names)) for gid in names}
+
+
 def _round_trips(
     tree: GatingTree,
     membership: dict[str, np.ndarray],
     sample: LoadedSample,
     paths: dict[str, Path],
 ) -> dict[str, dict[str, object]]:
-    """Re-import each export and compare per-event membership with ``membership`` exactly."""
-    fk_sample = fk.Sample(str(sample.path), preprocess=False, subsample=0)
-    strategy = fk.parse_gating_xml(str(paths["gatingml"]))
-    session = fk.Session(gating_strategy=strategy, fcs_samples=[fk_sample])
-    session.analyze_samples(use_mp=False)
-    gml = {
-        gid: session.get_gate_membership(fk_sample.id, name)
-        for gid, name in gate_name_map(tree).items()
-    }
-    ids = {g.id: g.id for g in tree.gates}
-    ws = fk.Workspace(str(paths["flowjo"]), fcs_samples=[fk_sample])
-    ws.analyze_samples(sample_id=fk_sample.id, use_mp=False)
-    wsp = {gid: ws.get_gate_membership(fk_sample.id, population_name(gid, ids)) for gid in ids}
-    return {
-        "labeled_fcs": _verdict(membership, read_labels(paths["labeled_fcs"])),
-        "gatingml": _verdict(membership, gml),
-        "flowjo": _verdict(membership, wsp),
-    }
+    """Re-import each export and compare per-event membership with ``membership`` exactly.
+
+    ``sample`` is the file as loaded (the exports reference the raw FCS file; compensated
+    trees carry their matrix inside the export). A re-import that raises is recorded as
+    ``{"exact": False, "error": "<type>: <message>"}`` for that export only.
+    """
+    result: dict[str, dict[str, object]] = {}
+
+    def check(name: str, reimport: Callable[[], dict[str, np.ndarray]]) -> None:
+        try:
+            result[name] = _verdict(membership, reimport())
+        except Exception as exc:
+            result[name] = {"exact": False, "error": f"{type(exc).__name__}: {exc}"}
+
+    fk_sample: fk.Sample | None = None
+    try:
+        fk_sample = fk.Sample(str(sample.path), preprocess=False, subsample=0)
+    except Exception as exc:
+        err = {"exact": False, "error": f"{type(exc).__name__}: {exc}"}
+        result["gatingml"] = result["flowjo"] = err
+    check("labeled_fcs", lambda: read_labels(paths["labeled_fcs"]))
+    if fk_sample is not None:
+        sm = fk_sample
+        check("gatingml", lambda: _gatingml_membership(tree, sm, paths["gatingml"]))
+        check("flowjo", lambda: _flowjo_membership(tree, sm, paths["flowjo"]))
+    return {k: result[k] for k in ("labeled_fcs", "gatingml", "flowjo")}
 
 
 def run_slice(
@@ -107,7 +134,8 @@ def run_slice(
     fcs, gates_yaml, out_dir = Path(fcs), Path(gates_yaml), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    sample = load_sample(fcs, seed=seed)
+    raw = load_sample(fcs, seed=seed)
+    sample = raw
     channels = normalize_channels(sample.pnn, sample.pns)
     if sample.spillover is not None:
         sample = compensate(sample)
@@ -119,7 +147,7 @@ def run_slice(
     membership = tree.membership(sample)
 
     paths = {
-        "labeled_fcs": export_labeled_fcs(sample, membership, out_dir / "labeled.fcs"),
+        "labeled_fcs": export_labeled_fcs(raw, membership, out_dir / "labeled.fcs"),
         "gatingml": export_gatingml(
             tree, sample, channels, out_dir / "gates.xml", spillover=sample.spillover
         ),
@@ -153,7 +181,7 @@ def run_slice(
             }
             for gid, mask in membership.items()
         },
-        "round_trip": _round_trips(tree, membership, sample, paths),
+        "round_trip": _round_trips(tree, membership, raw, paths),
         "paths": {k: str(v) for k, v in paths.items()},
         "versions": _versions(),
     }

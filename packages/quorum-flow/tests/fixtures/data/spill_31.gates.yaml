@@ -1,0 +1,18 @@
+# Hand-authored gates for spill_31.fcs, drawn on COMPENSATED events (the file carries a
+# $SPILLOVER matrix; run_slice compensates before gating).
+#
+# Derivation (NOT fitted to truth): from tests/fixtures/make_fixtures.py only. SPILL_POPS has
+# three populations, neg (all markers 0), fitc (FITC-A = HI = 20000) and pe (PE-A = 20000),
+# each with SD = 1500 before spillover; compensation inverts the spill so the true means
+# are restored (the generator applies observed = true @ SPILL). spill_31.fcs.truth.npz was
+# never opened to write this.
+# Channel indices: 0 FSC-A, 1 SSC-A, 2 Time, 3 FITC-A (CD3), 4 PE-A (CD4), 5 APC-A (CD8).
+# Transform and edge as in basic_31.gates.yaml: logicle t=262144, w=1.275, m=4.5, a=0, and
+# the edge at raw 10000 (midpoint of 0 and HI), 0.66089233 in logicle space.
+# fitc = FITC-A >= edge; pe = PE-A >= edge; neg = both below the edge.
+# Rectangles with logicle only, so all three exporters accept the tree.
+compensated: true
+gates:
+  - {kind: rectangle, id: fitc, parent: null, channels: [3], transforms: [{kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}], bounds: [[0.66089233, null]]}
+  - {kind: rectangle, id: pe, parent: null, channels: [4], transforms: [{kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}], bounds: [[0.66089233, null]]}
+  - {kind: rectangle, id: neg, parent: null, channels: [3, 4], transforms: [{kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}, {kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}], bounds: [[null, 0.66089233], [null, 0.66089233]]}

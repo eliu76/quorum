@@ -114,7 +114,7 @@ def test_flowjo_output_reimports_with_exact_membership(
     out = slice_run["out"]
     assert isinstance(out, Path)
     tree, expected = _tree_and_membership(fixture_dir)
-    names = {g.id: g.id for g in tree.gates}
+    names = gate_name_map(tree)
     sample = fk.Sample(str(fixture_dir / "basic_31.fcs"), preprocess=False, subsample=0)
     ws = fk.Workspace(str(out / "workspace.wsp"), fcs_samples=[sample])
     ws.analyze_samples(sample_id=sample.id, use_mp=False)
@@ -158,3 +158,66 @@ def test_no_truth_file_skips_scoring(tmp_path: Path, fixture_dir: Path) -> None:
     assert scores == {}
     report = json.loads((tmp_path / "o" / "report.json").read_text("utf-8"))
     assert report["scored"] is False
+
+
+def test_flowjo_check_uses_exporter_name_map(tmp_path: Path, fixture_dir: Path) -> None:
+    """Gate ids with '/' and '+' (sanitized by the exporters) still round-trip exactly."""
+    text = (fixture_dir / "basic_31.gates.yaml").read_text("utf-8")
+    assert "id: cells," in text
+    text = text.replace("id: cells,", "id: live/cells+,").replace(
+        "parent: cells,", "parent: live/cells+,"
+    )
+    gates = tmp_path / "odd.gates.yaml"
+    gates.write_text(text, "utf-8")
+    fcs = tmp_path / "copy.fcs"
+    fcs.write_bytes((fixture_dir / "basic_31.fcs").read_bytes())
+    run_slice(fcs, gates, tmp_path / "o", "conventional", 0)
+    report = json.loads((tmp_path / "o" / "report.json").read_text("utf-8"))
+    assert "live/cells+" in report["event_counts"]
+    for export, verdict in report["round_trip"].items():
+        assert verdict == {"exact": True, "mismatched_gates": []}, export
+
+
+def test_reimport_failure_is_recorded_and_report_still_written(
+    tmp_path: Path, fixture_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import quorum_flow.slice as slice_mod
+
+    real = slice_mod.export_gatingml
+
+    def corrupting(*args: object, **kwargs: object) -> Path:
+        path = real(*args, **kwargs)  # type: ignore[arg-type]
+        path.write_text("<not valid gating-ml", "utf-8")
+        return path
+
+    monkeypatch.setattr(slice_mod, "export_gatingml", corrupting)
+    run_slice(
+        fixture_dir / "basic_31.fcs",
+        fixture_dir / "basic_31.gates.yaml",
+        tmp_path,
+        "conventional",
+        0,
+    )
+    report = json.loads((tmp_path / "report.json").read_text("utf-8"))
+    gml = report["round_trip"]["gatingml"]
+    assert gml["exact"] is False
+    assert gml["error"]
+    assert ": " in gml["error"]
+    assert report["round_trip"]["flowjo"]["exact"] is True
+    assert report["round_trip"]["labeled_fcs"]["exact"] is True
+
+
+def test_compensated_slice_round_trips_exactly(tmp_path: Path, fixture_dir: Path) -> None:
+    scores = run_slice(
+        fixture_dir / "spill_31.fcs",
+        fixture_dir / "spill_31.gates.yaml",
+        tmp_path,
+        "conventional",
+        0,
+    )
+    for pop in ("neg", "fitc", "pe"):
+        assert scores[pop] >= 0.98, (pop, scores[pop])
+    report = json.loads((tmp_path / "report.json").read_text("utf-8"))
+    assert report["compensation"] == "compensated with the file's spillover matrix"
+    for export, verdict in report["round_trip"].items():
+        assert verdict == {"exact": True, "mismatched_gates": []}, export
