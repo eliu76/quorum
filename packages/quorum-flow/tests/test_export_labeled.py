@@ -1,0 +1,145 @@
+"""Labeled FCS export: original channels plus one 0/1 label channel per gate."""
+
+from __future__ import annotations
+
+import dataclasses
+from pathlib import Path
+
+import flowio
+import numpy as np
+import pytest
+
+from quorum_flow.errors import ExportError, QuorumFlowError
+from quorum_flow.export.labeled_fcs import export_labeled_fcs, read_labels
+from quorum_flow.gates import GatingTree, RectangleGate
+from quorum_flow.io.load import LoadedSample, load_sample
+from quorum_flow.transforms import TransformSpec
+
+LIN = TransformSpec("linear", ())
+
+
+@pytest.fixture(scope="module")
+def basic(fcs_paths) -> LoadedSample:
+    return load_sample(fcs_paths["basic_31.fcs"])
+
+
+@pytest.fixture(scope="module")
+def membership(basic) -> dict[str, np.ndarray]:
+    tree = GatingTree(
+        [
+            RectangleGate(
+                id="bright", parent=None, channels=(0,), transforms=(LIN,), bounds=[(None, 60000)]
+            ),
+            RectangleGate(
+                id="CD4+ T/naive",
+                parent="bright",
+                channels=(5,),
+                transforms=(LIN,),
+                bounds=[(None, 10000)],
+            ),
+        ]
+    )
+    m = tree.membership(basic)
+    assert 0 < m["bright"].sum() < len(basic.events)  # non-trivial labels
+    return m
+
+
+def _read_all(path: Path) -> tuple[np.ndarray, flowio.FlowData]:
+    fd = flowio.FlowData(str(path))
+    return np.asarray(fd.events, dtype=np.float64).reshape(-1, fd.channel_count), fd
+
+
+def test_round_trip_exact(tmp_path, basic, membership):
+    out = export_labeled_fcs(basic, membership, tmp_path / "out.fcs")
+    labels = read_labels(out)
+    assert set(labels) == set(membership)
+    for gid, mask in membership.items():
+        assert labels[gid].dtype == bool
+        assert np.array_equal(labels[gid], mask)
+
+
+def test_original_channels_unchanged(tmp_path, basic, membership):
+    out = export_labeled_fcs(basic, membership, tmp_path / "out.fcs")
+    events, fd = _read_all(out)
+    n = basic.events.shape[1]
+    assert fd.channel_count == n + len(membership)
+    # Fixture events are float32 on disk, held as float64 in memory: "unchanged" means
+    # equal after the float32 round trip (the only precision FCS float export has).
+    expected = basic.events.astype(np.float32).astype(np.float64)
+    assert np.array_equal(events[:, :n], expected)
+    assert np.array_equal(events[:, :n], basic.events)  # fixture is float32-exact
+    assert list(fd.pnn_labels[:n]) == basic.pnn
+    assert "spillover" not in basic.metadata or "spillover" in {k.lower() for k in fd.text}
+
+
+def test_label_channel_attributes(tmp_path, basic, membership):
+    out = export_labeled_fcs(basic, membership, tmp_path / "out.fcs")
+    _, fd = _read_all(out)
+    n = basic.events.shape[1]
+    assert list(fd.pnr_values[n:]) == [2] * len(membership)
+    assert list(fd.pns_labels[n:]) == list(membership)
+    assert all(name.startswith("Q_") for name in fd.pnn_labels[n:])
+
+
+def test_gate_id_sanitized(tmp_path, basic, membership):
+    out = export_labeled_fcs(basic, membership, tmp_path / "out.fcs")
+    _, fd = _read_all(out)
+    n = basic.events.shape[1]
+    names = list(fd.pnn_labels[n:])
+    assert names == ["Q_bright", "Q_CD4__T_naive"]
+    assert list(fd.pns_labels[n:])[1] == "CD4+ T/naive"
+    assert np.array_equal(read_labels(out)["CD4+ T/naive"], membership["CD4+ T/naive"])
+
+
+def test_sanitized_name_collisions_are_disambiguated(tmp_path, basic):
+    m = np.zeros(len(basic.events), dtype=bool)
+    m[::3] = True
+    mem = {"CD4+ T": m, "CD4- T": ~m, "Q_CD4__T": m}
+    out = export_labeled_fcs(basic, mem, tmp_path / "out.fcs")
+    _, fd = _read_all(out)
+    names = list(fd.pnn_labels[basic.events.shape[1] :])
+    assert len(set(names)) == 3
+    labels = read_labels(out)
+    assert set(labels) == set(mem)
+    for gid in mem:
+        assert np.array_equal(labels[gid], mem[gid])
+
+
+def test_unicode_output_path(tmp_path, basic, membership):
+    d = tmp_path / "résumé dir ü 日本"
+    d.mkdir()
+    out = export_labeled_fcs(basic, membership, d / "sämple ñ.fcs")
+    assert out.exists()
+    assert np.array_equal(read_labels(out)["bright"], membership["bright"])
+
+
+def test_no_partial_file_on_failure(tmp_path, basic):
+    bad = {"g": np.ones(len(basic.events) - 1, dtype=bool)}
+    target = tmp_path / "out.fcs"
+    with pytest.raises(ExportError):
+        export_labeled_fcs(basic, bad, target)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_float32_lossy_original_raises(tmp_path, basic, membership):
+    events = basic.events.copy()
+    events[0, 0] = 16777217.0  # not representable in float32
+    lossy = dataclasses.replace(basic, events=events)
+    with pytest.raises(ExportError, match="float32"):
+        export_labeled_fcs(lossy, membership, tmp_path / "out.fcs")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_non_boolean_membership_raises(tmp_path, basic):
+    with pytest.raises(ExportError):
+        export_labeled_fcs(
+            basic, {"g": np.zeros(len(basic.events), dtype=np.int64)}, tmp_path / "o.fcs"
+        )
+
+
+def test_read_labels_ignores_files_without_labels(tmp_path, fcs_paths):
+    assert read_labels(fcs_paths["basic_31.fcs"]) == {}
+
+
+def test_export_error_is_named():
+    assert issubclass(ExportError, QuorumFlowError)
