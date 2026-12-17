@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import struct
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from flowio.exceptions import FCSParsingError
 from quorum_flow.errors import (
     EmptySampleError,
     FCSReadError,
+    InvalidArgumentError,
     MissingKeywordError,
     NotFCSError,
     TruncatedFCSError,
@@ -73,16 +75,19 @@ def load_sample(path: str | Path, max_events: int | None = None, seed: int = 0) 
 
     ``max_events`` keeps a seeded random subset (original event order preserved).
     """
+    if max_events is not None and max_events < 1:
+        raise InvalidArgumentError(f"max_events must be >= 1, got {max_events}")
     path = Path(path)
     data = _read_bytes(path)
     _check_header(path, data)
     try:
         sample = fk.Sample(io.BytesIO(data), preprocess=False, subsample=0)
-    except FCSParsingError as exc:
+    except (FCSParsingError, EOFError) as exc:
         raise TruncatedFCSError(path, str(exc)) from exc
     except KeyError as exc:
-        raise MissingKeywordError(path, str(exc.args[0]) if exc.args else "?") from exc
-    except (ValueError, OSError) as exc:
+        key = str(exc.args[0]) if exc.args else "?"
+        raise MissingKeywordError(path, f"${key.upper()}") from exc
+    except (ValueError, OSError, IndexError, struct.error) as exc:
         raise FCSReadError(path, f"cannot parse FCS file: {exc}") from exc
 
     if sample.event_count == 0:

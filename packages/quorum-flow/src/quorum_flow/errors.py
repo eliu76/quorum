@@ -9,6 +9,10 @@ class QuorumFlowError(Exception):
     """Base class for every error raised deliberately by quorum_flow."""
 
 
+class InvalidArgumentError(QuorumFlowError, ValueError):
+    """A caller passed an invalid argument (also a ValueError)."""
+
+
 class FCSReadError(QuorumFlowError):
     """An FCS file could not be read."""
 

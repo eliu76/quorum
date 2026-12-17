@@ -10,6 +10,7 @@ import pytest
 from quorum_flow.errors import (
     EmptySampleError,
     FCSReadError,
+    InvalidArgumentError,
     MissingKeywordError,
     NotFCSError,
     QuorumFlowError,
@@ -58,7 +59,7 @@ def test_empty_raises(fixture_dir: Path) -> None:
 def test_missing_keyword_raises(fixture_dir: Path) -> None:
     with pytest.raises(MissingKeywordError) as ei:
         load_sample(fixture_dir / "missing_keywords.fcs")
-    assert "p1r" in ei.value.keyword
+    assert ei.value.keyword == "$P1R"
     assert isinstance(ei.value.__cause__, KeyError)
 
 
@@ -120,3 +121,25 @@ def test_no_resource_warning_on_corrupt(fixture_dir: Path, name: str, error: typ
         with pytest.raises(error):
             load_sample(fixture_dir / name)
         gc.collect()
+
+
+@pytest.mark.parametrize("cut", [6, 58, 200, "half"])
+def test_truncated_file_raises_named_error(
+    fixture_dir: Path, tmp_path: Path, cut: int | str
+) -> None:
+    data = (fixture_dir / "basic_31.fcs").read_bytes()
+    n = len(data) // 2 if cut == "half" else int(cut)
+    p = tmp_path / "cut.fcs"
+    p.write_bytes(data[:n])
+    with pytest.raises(FCSReadError) as ei:
+        load_sample(p)
+    assert ei.value.path == p
+    assert ei.value.__cause__ is not None or n == 6
+    if cut == "half":
+        assert isinstance(ei.value, TruncatedFCSError)
+
+
+@pytest.mark.parametrize("bad", [0, -5])
+def test_max_events_must_be_positive(fixture_dir: Path, bad: int) -> None:
+    with pytest.raises(InvalidArgumentError):
+        load_sample(fixture_dir / "basic_31.fcs", max_events=bad)
