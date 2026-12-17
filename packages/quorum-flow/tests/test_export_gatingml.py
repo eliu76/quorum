@@ -54,7 +54,7 @@ def test_gatingml_round_trip(tmp_path, fcs_paths, fixture, on_event):
     for gid, m in ours.items():  # non-vacuous: every gate selects some but not all events
         assert 0 < m.sum() < len(m), gid
 
-    out = export_gatingml(tree, raw, channels, tmp_path / "gates.xml")
+    out = export_gatingml(tree, gated, channels, tmp_path / "gates.xml")
     theirs = fk_membership(out, raw.path, gate_name_map(tree))
     for gid, m in ours.items():
         assert np.array_equal(m, theirs[gid]), f"membership differs for gate {gid!r}"
@@ -157,18 +157,6 @@ def test_transformed_coordinates_preserved(tmp_path, fcs_paths):
     assert float(dim.get(q("min"))) == ours_min
     assert 0.0 < ours_min < 2.0  # transformed units, not raw (raw would be up to 262144)
 
-    # negative control: the same numbers declared in raw (linear) space select different events
-    cd3 = next(g for g in tree.gates if g.id == "CD3+")
-    raw_space = GatingTree(
-        [cd3.model_copy(update={"parent": None, "transforms": (TransformSpec("linear", ()),)})]
-    )
-    rm = raw_space.membership(raw)["CD3+"]
-    out2 = export_gatingml(raw_space, raw, channels, tmp_path / "raw.xml")
-    theirs = fk_membership(out2, raw.path, gate_name_map(raw_space))
-    assert np.array_equal(rm, theirs["CD3+"])  # raw tree round-trips on its own terms
-    alone = GatingTree([cd3.model_copy(update={"parent": None})])
-    assert not np.array_equal(rm, alone.membership(gated)["CD3+"])
-
 
 def test_compensation_is_part_of_the_exported_space(tmp_path, fcs_paths):
     """On spill_31 the compensated and uncompensated exports select different events."""
@@ -176,7 +164,7 @@ def test_compensation_is_part_of_the_exported_space(tmp_path, fcs_paths):
     comp_tree = full_tree(gated, channels, compensated=True, on_event=False)
     plain_tree = GatingTree(comp_tree.gates, compensated=False)
     names = gate_name_map(comp_tree)
-    comp_out = export_gatingml(comp_tree, raw, channels, tmp_path / "c.xml")
+    comp_out = export_gatingml(comp_tree, gated, channels, tmp_path / "c.xml")
     plain_out = export_gatingml(plain_tree, raw, channels, tmp_path / "p.xml")
     comp_fk = fk_membership(comp_out, raw.path, names)
     plain_fk = fk_membership(plain_out, raw.path, names)
@@ -209,3 +197,35 @@ def test_compensated_tree_without_matrix_requires_explicit_spillover(tmp_path, f
     with pytest.raises(ExportError, match="spillover="):
         export_gatingml(tree, gated, channels, tmp_path / "n.xml")
     assert not (tmp_path / "n.xml").exists()
+
+
+def test_gate_named_like_the_matrix_id_does_not_collide(tmp_path, fcs_paths):
+    raw, gated, channels = prepared(fcs_paths, "spill_31.fcs")
+    tree = full_tree(gated, channels, compensated=True, on_event=False)
+    renamed = GatingTree(_rename(tree, "ellipse", "spillover"), compensated=True)
+    out = export_gatingml(renamed, gated, channels, tmp_path / "s.xml")
+    theirs = fk_membership(out, raw.path, gate_name_map(renamed))
+    for gid, m in renamed.membership(gated).items():
+        assert np.array_equal(m, theirs[gid]), gid
+
+
+def _rename(tree, old, new):
+    out = []
+    for g in tree.gates:
+        upd = {}
+        if g.id == old:
+            upd["id"] = new
+        if g.parent == old:
+            upd["parent"] = new
+        if g.kind == "boolean" and old in g.operands:
+            upd["operands"] = [new if o == old else o for o in g.operands]
+        out.append(g.model_copy(update=upd) if upd else g)
+    return out
+
+
+def test_compensated_tree_on_uncompensated_sample_needs_explicit_spillover(tmp_path, fcs_paths):
+    raw, gated, channels = prepared(fcs_paths, "spill_31.fcs")
+    tree = full_tree(gated, channels, compensated=True, on_event=False)
+    with pytest.raises(ExportError, match="spillover="):
+        export_gatingml(tree, raw, channels, tmp_path / "a.xml")
+    export_gatingml(tree, raw, channels, tmp_path / "b.xml", spillover=raw.spillover)

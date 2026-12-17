@@ -35,7 +35,6 @@ from quorum_flow.io.load import LoadedSample
 from quorum_flow.transforms import TransformSpec, to_flowkit_transform
 
 _INVALID = re.compile(r"[^A-Za-z0-9_]")
-_COMP_ID = "spillover"
 _RESERVED = frozenset({"root"})
 
 
@@ -72,6 +71,12 @@ def resolve_spillover(
     """The matrix a compensated tree is exported with, or None for ``uncompensated``."""
     if not tree.compensated:
         return None
+    if spillover is None and not sample.compensated:
+        raise ExportError(
+            "the gating tree is compensated but the sample is not, so it is ambiguous which "
+            f"matrix the tree was drawn with ({sample.path}); pass the compensated sample "
+            "(compensate() records the matrix it applied) or the matrix as spillover="
+        )
     matrix = spillover if spillover is not None else sample.spillover
     if matrix is None:
         raise ExportError(
@@ -121,8 +126,8 @@ class _Builder:
         self.xform_ids: dict[TransformSpec, str | None] = {}
         self.comp_ref = "uncompensated"
         if spillover is not None:
-            self.strategy.add_comp_matrix(_COMP_ID, _matrix(spillover))
-            self.comp_ref = _COMP_ID
+            self.comp_ref = self.names.alloc("spillover")  # after gate ids: gates keep theirs
+            self.strategy.add_comp_matrix(self.comp_ref, _matrix(spillover))
         # quadrant gate id -> (FlowKit quadrant gate name, quadrant id)
         self.quad_of: dict[str, tuple[str, str]] = {}
         self.groups: list[list[Any]] = self._group_quadrants()

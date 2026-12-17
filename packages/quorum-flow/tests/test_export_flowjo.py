@@ -8,12 +8,12 @@ import flowkit as fk
 import numpy as np
 import pytest
 from export_helpers import full_tree, simple_gates
+from lxml import etree
 
 from quorum_flow.channels import normalize_channels
 from quorum_flow.compensation import compensate
 from quorum_flow.errors import ExportError
 from quorum_flow.export.flowjo import export_flowjo
-from quorum_flow.export.gatingml import gate_name_map
 from quorum_flow.gates import GatingTree, RectangleGate
 from quorum_flow.io.load import load_sample
 from quorum_flow.transforms import TransformSpec
@@ -41,8 +41,8 @@ def test_flowjo_round_trip(tmp_path, fcs_paths, fixture):
     ours = tree.membership(gated)
     for gid, m in ours.items():
         assert 0 < m.sum() < len(m), gid
-    out = export_flowjo(tree, raw, channels, tmp_path / "gates.wsp")
-    theirs = wsp_membership(out, raw.path, gate_name_map(tree))
+    out = export_flowjo(tree, gated, channels, tmp_path / "gates.wsp")
+    theirs = wsp_membership(out, raw.path, {g.id: g.id.replace("/", "_") for g in tree.gates})
     for gid, m in ours.items():
         assert np.array_equal(m, theirs[gid]), f"membership differs for gate {gid!r}"
 
@@ -111,3 +111,26 @@ def test_flowjo_compensated_tree_without_matrix_requires_explicit_spillover(tmp_
     gates, _, _ = simple_gates(gated, channels)
     with pytest.raises(ExportError, match="spillover="):
         export_flowjo(GatingTree(gates, compensated=True), gated, channels, tmp_path / "n.wsp")
+
+
+def test_flowjo_populations_keep_original_ids_and_matrix_sits_after_dataset(tmp_path, fcs_paths):
+    raw, gated, channels = prepared(fcs_paths, "spill_31.fcs")
+    gates, _, _ = simple_gates(gated, channels)
+    tree = GatingTree(gates, compensated=True)
+    out = export_flowjo(tree, gated, channels, tmp_path / "g.wsp")
+    root = etree.parse(str(out)).getroot()
+    assert {p.get("name") for p in root.iter("Population")} == {
+        g.id.replace("/", "_") for g in tree.gates
+    }
+    sample_el = root.find("SampleList/Sample")
+    assert etree.QName(sample_el[0]).localname == "DataSet"
+    assert etree.QName(sample_el[1]).localname == "spilloverMatrix"
+
+
+def test_flowjo_compensated_tree_on_uncompensated_sample_needs_spillover(tmp_path, fcs_paths):
+    raw, gated, channels = prepared(fcs_paths, "spill_31.fcs")
+    gates, _, _ = simple_gates(gated, channels)
+    tree = GatingTree(gates, compensated=True)
+    with pytest.raises(ExportError, match="spillover="):
+        export_flowjo(tree, raw, channels, tmp_path / "a.wsp")
+    export_flowjo(tree, raw, channels, tmp_path / "b.wsp", spillover=raw.spillover)

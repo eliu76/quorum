@@ -51,11 +51,14 @@ class Picker:
 
 
 def simple_gates(
-    sample: LoadedSample, channels: list[ChannelInfo], instrument: str = "conventional"
+    sample: LoadedSample,
+    channels: list[ChannelInfo],
+    instrument: str = "conventional",
+    on_event: bool = False,
 ) -> tuple[list[RectangleGate | PolygonGate], Picker, tuple[int, int, int, int, int]]:
     """Rectangle + polygon gates (the types FlowJo can represent), a child chain."""
     specs = default_transforms(sample, channels, instrument)  # type: ignore[arg-type]
-    pick = Picker(sample, specs, on_event=False)
+    pick = Picker(sample, specs, on_event=on_event)
     fsc, ssc = scatter(channels)[:2]
     a, b, c = markers(channels)[:3]
     sp = lambda i: (specs[i],)  # noqa: E731
@@ -97,13 +100,8 @@ def full_tree(
     on_event: bool = True,
 ) -> GatingTree:
     """Every gate type: rectangle, polygon, ellipse, four quadrants, three booleans."""
-    gates, _, (fsc, ssc, a, b, c) = simple_gates(sample, channels)
+    gates, pick, (_, _, a, b, c) = simple_gates(sample, channels, on_event=on_event)
     specs = default_transforms(sample, channels, "conventional")
-    pick = Picker(sample, specs, on_event=on_event)
-    # rebuild the simple gates with the requested boundary style
-    gates, _, _ = simple_gates(sample, channels)
-    if on_event:
-        gates = [g.model_copy(update=_on_event_update(g, pick, (fsc, ssc, a, b, c))) for g in gates]
     div = (pick(b, 0.5), pick(c, 0.5))
     quads = [
         QuadrantGate(
@@ -142,20 +140,3 @@ def full_tree(
     ]
     # boolean first and reversed quadrants: exporters must not depend on list order
     return GatingTree([*extra[2:], *gates, *reversed(quads), *extra[:2]], compensated=compensated)
-
-
-def _on_event_update(g, pick: Picker, idx: tuple[int, int, int, int, int]) -> dict:
-    fsc, ssc, a, b, c = idx
-    if g.id == "lymph/scatter":
-        return {"bounds": [(pick(fsc, 0.05), pick(fsc, 0.95)), (None, pick(ssc, 0.9))]}
-    if g.id == "CD3+":
-        return {"bounds": [(pick(a, 0.3), None)]}
-    return {
-        "vertices": [
-            (pick(b, 0.1), pick(c, 0.1)),
-            (pick(b, 0.9), pick(c, 0.15)),
-            (pick(b, 0.95), pick(c, 0.8)),
-            (pick(b, 0.5), pick(c, 0.95)),
-            (pick(b, 0.05), pick(c, 0.7)),
-        ]
-    }
