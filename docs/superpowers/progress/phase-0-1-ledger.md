@@ -75,3 +75,7 @@ Task 15 review: Needs fixes (GatingML/FlowJo not re-imported in slice). Fix roun
 Task 15 fix round 2: 4adfbb9 (exporter name map, per-export errors recorded, compensated slice on spill_31; bug: labeled FCS now written from raw sample since compensated events aren't float32-exact).
 Task 15: minors (deferred): spill_31 "truth never opened" claim not test-enforced; FCS-open error branch in _round_trips untested; run_slice does not catch ExportError from labeled export of non-float32-exact (double) FCS -> aborts before report.json (fix before real data if Task 17 hits it).
 Task 15: complete (commits c2adc4f..4adfbb9, review clean after 2 fix rounds)
+Task 16 note: Zenodo REST API shape unverified live (no network here; fetch permission withdrawn) — first PC run is the check.
+Task 16 review: Needs fixes (416/stale-part acceptance, untested resume edges). Fix round 1: deb431b. registry.yaml not committed: produced by the user's PC run.
+Task 16: minors (deferred): same-size stale part with no checksum accepted unverified (by design); error/inspect_errors strings can carry absolute local paths into the committed registry.yaml — check before committing the PC-generated file.
+Task 16: complete (commits 35d382b..deb431b, review clean after 1 fix round)
