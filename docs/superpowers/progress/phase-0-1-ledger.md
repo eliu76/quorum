@@ -44,3 +44,6 @@ Task 7: complete (commits 4136c99..1be74a9, review clean after 1 fix round)
 Ruling: builders from Task 8 on are told explicitly to record a behavioural RED (not ModuleNotFoundError) before implementing — two builders skipped TDD — cost if wrong: slightly longer builder turns.
 Task 8: minors (deferred): dubious CD4A alias in channels_vocab.yaml; type-ignores in _vocab cache; no installed-wheel package-data test.
 Task 8: complete (commits d6587f0..bb19fbd, review clean)
+Task 9 note for Task 15: run_slice calls compensate only when sample.spillover is not None (warning fires every call, F21).
+Task 9: minors (deferred): already_compensated=True on a compensated sample raises (undocumented); already_compensated+override silently ignores override; no condition-number check on near-singular matrices; _truth reloaded per population in test.
+Task 9: complete (commits fd9d974..c27de42, review clean)
