@@ -54,3 +54,8 @@ Task 11 notes for Task 13: sanitize gate ids to xs:ID (quadrant '++' invalid in 
 Task 11: minors (deferred): dead median div in test_quadrant_partition; misnamed test_polygon_in_transformed_space; no polygon/ellipse boundary-point tests; rectangle allows lo==hi; NaN events fall in '-' quadrants (FlowKit excludes); GatingTree typed list[Any].
 Task 11 notes for Task 13: group four QuadrantGates into one FlowKit QuadrantGate with Quadrant ids + divider refs; express FlowKit operand `complement` via `not`.
 Task 11: complete (commits 3dfc182..b4bb02e, review clean)
+Ruling: labeled FCS exports RAW original events (not compensated/transformed), keeps $SPILLOVER, atomic temp-file write — labels carry the analysis; other tools re-compensate — cost if wrong: users expecting compensated values in the file.
+Task 12 review: Needs fixes (datatype copied -> non-float inputs fail; vacuous spillover test). Fix round 1: b950e75 (+ umask perms).
+Task 12 re-review 1: finding 2 open (vacuous assert left), new minor umask race fixed now. Fix round 2: ad8ff17.
+Task 12: minors (deferred): no /proc -> fixed 0o644 regardless of umask (macOS/BSD); datatype-I test uses float values (not true int encoding); fd leak if os.fdopen fails.
+Task 12: complete (commits 7d0960b..ad8ff17, review clean after 2 fix rounds)
