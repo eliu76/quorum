@@ -71,3 +71,7 @@ Ruling: subsampling default bins = clamp(round(2*(n/floor)^(1/d)),2,32) — grid
 Task 14 review: Approved; minors folded (input validation, docstring honesty): 0620c1d.
 Task 14: minors (deferred): docstring says ">=7 do not keep" (7 keeps ~35/50, 8 keeps 29; fully keeps only 4-6); ragged docstring wrap; occupancy-targeted bin search if Task 17 shows rare loss.
 Task 14: complete (commits 89e342b..0620c1d, review clean)
+Task 15 review: Needs fixes (GatingML/FlowJo not re-imported in slice). Fix round 1: 3070c57 (+ round_trip recorded in report.json).
+Task 15 fix round 2: 4adfbb9 (exporter name map, per-export errors recorded, compensated slice on spill_31; bug: labeled FCS now written from raw sample since compensated events aren't float32-exact).
+Task 15: minors (deferred): spill_31 "truth never opened" claim not test-enforced; FCS-open error branch in _round_trips untested; run_slice does not catch ExportError from labeled export of non-float32-exact (double) FCS -> aborts before report.json (fix before real data if Task 17 hits it).
+Task 15: complete (commits c2adc4f..4adfbb9, review clean after 2 fix rounds)
