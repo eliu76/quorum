@@ -35,6 +35,7 @@ default = { features = ["test"] }
 test = "pytest"
 lint = "ruff check . && ruff format --check ."
 typecheck = "mypy packages/quorum-core/src packages/quorum-flow/src spike/src"
+slice = "python -m quorum_flow.slice"
 spike-prompts = "python -m quorum_spike.run prompts"
 spike-local = "python -m quorum_spike.run local"
 spike-score = "python -m quorum_spike.run score"

@@ -1,0 +1,31 @@
+# Hand-authored gates for basic_31.fcs (uncompensated; the file has no spillover matrix).
+#
+# Derivation (F25: NOT fitted to the truth masks). Every number below comes from the
+# generator's known population parameters in tests/fixtures/make_fixtures.py
+# (BASIC_POPS, HI=20000, SD=1500); basic_31.fcs.truth.npz was never opened to write this.
+#
+# Channel indices: 0 FSC-A, 1 SSC-A, 2 FSC-H, 3 Time, 4 CD3, 5 CD4, 6 CD8, 7 CD19, 8 CD14, 9 CD45.
+# Marker transform (identical for every marker channel, as FlowJo needs): logicle with
+#   t = 262144 ($PnR), m = 4.5, a = 0, and w from the library's own rule
+#   w = (m - log10(t / r)) / 2 with r = 1.96 * SD = 2940, the ~2.5th percentile of the
+#   background N(0, SD) (that rule's 5th percentile of the negative half), giving w = 1.275.
+# Marker gate edge: raw 10000, the midpoint between background (mean 0) and positive
+#   (mean HI = 20000), 6.7 SD from either; in logicle space that is 0.66089233
+#   (apply_transform of 10000 under the spec above). Every marker gate is "positive = x >= edge".
+# Scatter: Mono is the only high-scatter population, means (FSC-A, SSC-A) = (120000, 70000)
+#   with SD 1500 (T and B sit at (60000, 25000-30000)); the polygon is the box
+#   100000-140000 x 50000-90000 in linear space, ~13 SD around the Mono mean.
+# Populations: T = CD45+ CD3+ CD4+ CD8-, rare = CD45+ CD3+ CD4+ CD8+, B = CD45+ CD19+,
+#   Mono = CD45+ CD14+ within the Mono scatter polygon (generator means).
+# Gate kinds: rectangle and polygon only, linear/logicle only, one transform per channel,
+#   so the same tree is accepted by the labeled FCS, GatingML and FlowJo exporters.
+compensated: false
+gates:
+  - {kind: rectangle, id: cells, parent: null, channels: [9], transforms: [{kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}], bounds: [[0.66089233, null]]}
+  - {kind: rectangle, id: CD3pos, parent: cells, channels: [4], transforms: [{kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}], bounds: [[0.66089233, null]]}
+  - {kind: rectangle, id: CD4pos, parent: CD3pos, channels: [5], transforms: [{kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}], bounds: [[0.66089233, null]]}
+  - {kind: rectangle, id: T, parent: CD4pos, channels: [6], transforms: [{kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}], bounds: [[null, 0.66089233]]}
+  - {kind: rectangle, id: rare, parent: CD4pos, channels: [6], transforms: [{kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}], bounds: [[0.66089233, null]]}
+  - {kind: rectangle, id: B, parent: cells, channels: [7], transforms: [{kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}], bounds: [[0.66089233, null]]}
+  - {kind: rectangle, id: CD14pos, parent: cells, channels: [8], transforms: [{kind: logicle, params: [[t, 262144.0], [w, 1.275], [m, 4.5], [a, 0.0]]}], bounds: [[0.66089233, null]]}
+  - {kind: polygon, id: Mono, parent: CD14pos, channels: [0, 1], transforms: [{kind: linear, params: []}, {kind: linear, params: []}], vertices: [[100000.0, 50000.0], [140000.0, 50000.0], [140000.0, 90000.0], [100000.0, 90000.0]]}
