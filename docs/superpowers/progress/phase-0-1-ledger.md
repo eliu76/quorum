@@ -83,3 +83,10 @@ Task 17 review: Needs fixes (0% match = false green; bytes-per-row memory; chann
 Task 17: minors (deferred): byte comparison treats -0.0 vs 0.0 as different and NaN byte-exact (undocumented); argparse usage errors exit 2, colliding with "matching warnings" exit 2 (could override ap.error to exit 3).
 Task 17: complete (commits 68a9a62..70bcd3d, review clean after 1 fix round)
 ALL 17 TASKS COMPLETE. Next: final whole-branch review (most capable model).
+Final review (opus): ready after fixes. Critical: CI startup_failure since f688e5f (repo/account Actions setting) — user action. Important: slice-real exit 0 with 0 donors; output dirs not gitignored; PC workflow undocumented; flowkit pin loose/no lockfile; (deferred) GatingML/FlowJo export of already_compensated spectral samples.
+Ruling: export of spectral samples marked already_compensated deferred to before Phase 2 — needs a design for recording "unmixed, no matrix" in GatingML/FlowJo — cost if wrong: Phase 1 real-data check exports labeled FCS only for such data.
+Ruling: pixi.lock to be generated on the user's PC (conda-forge unreachable here); FlowKit pinned >=1.3.2,<1.4 meanwhile — cost if wrong: an unpinned conda dependency drifts before the lock exists.
+Final fix wave dispatched (one fixer, all findings).
+Final fix wave: complete (commits 53a0ff0..aed5ac6); scoped re-review: all 6 findings ADDRESSED, no new breakage.
+minor (deferred): safe_message scrubs only the roots it is given; an OSError path outside those roots (e.g. system temp) could still surface in registry.yaml — check registry.yaml before committing it (already a user-side step).
+Final review: clean.
