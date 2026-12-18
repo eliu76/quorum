@@ -14,14 +14,16 @@ from __future__ import annotations
 
 import argparse
 import re
+import sys
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NoReturn
 
 import numpy as np
 
 from quorum_flow.channels import ChannelInfo, normalize_channels
-from quorum_flow.errors import FCSReadError, InvalidArgumentError, QuorumFlowError
+from quorum_flow.errors import InvalidArgumentError, QuorumFlowError, safe_message
 from quorum_flow.export.labeled_fcs import export_labeled_fcs, read_labels
 from quorum_flow.io.load import LoadedSample, load_sample
 from quorum_flow.transforms import default_transforms
@@ -96,12 +98,8 @@ def labels_from_population_files(
 
 
 def _safe(exc: BaseException, *roots: Path) -> str:
-    """``Type: message`` with the offending file's directory and any given roots scrubbed."""
-    msg = exc.reason if isinstance(exc, FCSReadError) else str(exc)
-    for root in roots:
-        for form in (str(root), root.as_posix()):
-            msg = msg.replace(form, "<dir>")
-    return f"{type(exc).__name__}: {msg}"
+    """See :func:`quorum_flow.errors.safe_message`."""
+    return safe_message(exc, *roots)
 
 
 def _donor_key(rel: str, pattern: re.Pattern[str]) -> tuple[str | None, str]:
@@ -307,6 +305,16 @@ def check(data_dir: Path, out_dir: Path, donor_regex: str = DEFAULT_DONOR_REGEX)
 
     body: list[str] = []
     total_problems = 0
+    if not groups:
+        total_problems += 1
+        body += [
+            "## No donors found",
+            "",
+            "- data-layer problem: no file name matched the donor regex, so nothing was checked. "
+            "Check that the directory is the dataset folder, or pass `--donor-regex` with a "
+            "pattern that matches your file names (group 1, if present, is the donor id).",
+            "",
+        ]
     total_warnings = 0
     for donor in sorted(groups):
         try:
@@ -341,14 +349,28 @@ def run_real_check(data_dir: Path, out_dir: Path, donor_regex: str = DEFAULT_DON
     return check(data_dir, out_dir, donor_regex).report
 
 
+class _UsageError(Exception):
+    """Raised by the parser instead of exiting 2 (exit 2 means matching warnings)."""
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        print(f"error: {message}", file=sys.stderr)
+        raise _UsageError(message)
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point. Exit 0 all good, 1 data-layer problems, 2 matching warnings only,
     3 bad arguments."""
-    ap = argparse.ArgumentParser(description="Run the Phase 1 real-data check.")
+    ap = _Parser(description="Run the Phase 1 real-data check.")
     ap.add_argument("data_dir", type=Path, help="directory holding the Zenodo FCS files")
     ap.add_argument("--out", type=Path, default=Path("real-check-out"))
     ap.add_argument("--donor-regex", default=DEFAULT_DONOR_REGEX)
-    args = ap.parse_args(argv)
+    try:
+        args = ap.parse_args(argv)
+    except _UsageError:
+        return 3
     try:
         result = check(args.data_dir, args.out, args.donor_regex)
     except InvalidArgumentError as exc:

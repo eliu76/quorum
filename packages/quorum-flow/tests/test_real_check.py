@@ -282,3 +282,30 @@ def test_rare_note_names_sibling_reference(tmp_path: Path) -> None:
     _subset(d / "rare.fcs", parent, np.array([5]))
     text = run_real_check(data, tmp_path / "o").read_text(encoding="utf-8")
     assert "rare (< 0.1% of reference; reference is the largest sibling file, not a parent)" in text
+
+
+def test_zero_donors_is_a_data_problem_exit_1(tmp_path: Path) -> None:
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    out = tmp_path / "o"
+    assert main([str(empty), "--out", str(out)]) == 1
+    text = (out / "real_check.md").read_text(encoding="utf-8")
+    assert "donors found: 0" in text
+    assert "--donor-regex" in text
+    assert "data-layer problems: 1" in text
+
+
+def test_no_file_matches_donor_regex_exit_1(tmp_path: Path) -> None:
+    data = tmp_path / "data"
+    data.mkdir()
+    _parent(data / "sample_A.fcs", 1)
+    out = tmp_path / "o"
+    assert main([str(data), "--out", str(out)]) == 1
+    text = (out / "real_check.md").read_text(encoding="utf-8")
+    assert "sample_A.fcs" in text and "--donor-regex" in text
+
+
+def test_argparse_usage_errors_exit_3(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([]) == 3
+    assert main([str(tmp_path), "--bogus"]) == 3
+    assert "usage" in capsys.readouterr().err.lower()

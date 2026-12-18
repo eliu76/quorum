@@ -89,6 +89,15 @@ def test_corrupt_fixtures_fail(fixture_dir: Path, name: str, exc: type[Exception
 def test_gitattributes_marks_fixtures_non_text(fixture_dir: Path) -> None:
     if shutil.which("git") is None:
         pytest.skip("git unavailable")
+    inside = subprocess.run(
+        ["git", "rev-parse", "--is-inside-work-tree"],
+        capture_output=True,
+        text=True,
+        cwd=fixture_dir,
+        check=False,
+    )
+    if inside.returncode != 0 or inside.stdout.strip() != "true":
+        pytest.skip("not inside a git work tree")
     for name in ("not_fcs.fcs", "basic_31.fcs.truth.npz"):
         out = subprocess.run(
             ["git", "check-attr", "text", "--", str(fixture_dir / name)],

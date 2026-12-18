@@ -16,3 +16,5 @@ spike/planning/cache/
 spike/planning/runs/
 spike/planning/prompts/
 /registry-data/
+/slice-out/
+/real-check-out/

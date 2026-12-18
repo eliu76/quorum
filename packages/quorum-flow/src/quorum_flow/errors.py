@@ -60,3 +60,15 @@ class GateTreeError(QuorumFlowError):
 
 class ExportError(QuorumFlowError):
     """Exporting gated populations failed."""
+
+
+def safe_message(exc: BaseException, *roots: Path) -> str:
+    """``Type: message`` with the offending file's directory and any given roots scrubbed.
+
+    For reports that are shared or committed: absolute local paths never appear in the result.
+    """
+    msg = exc.reason if isinstance(exc, FCSReadError) else str(exc)
+    for root in roots:
+        for form in {str(root), root.as_posix(), str(root.resolve()), root.resolve().as_posix()}:
+            msg = msg.replace(form, "<dir>")
+    return f"{type(exc).__name__}: {msg}"

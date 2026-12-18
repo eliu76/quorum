@@ -505,3 +505,41 @@ def test_main_writes_registry_and_exits_zero(tmp_path: Path) -> None:
     )
     assert main(["--config", str(cfg), "--data-dir", str(tmp_path / "d")]) == 0
     assert _by_id(_load(tmp_path / "registry.yaml"))["hand"]["status"] == "needs_manual"
+
+
+def test_inspect_errors_never_carry_absolute_paths(
+    flow_fixture_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "ds"
+    root.mkdir()
+    bad = root / "not_fcs.fcs"
+    bad.write_bytes((flow_fixture_dir / "not_fcs.fcs").read_bytes())
+    rec = inspect_dataset([bad], root)
+    assert "not_fcs.fcs" in rec.inspect_errors
+    assert str(tmp_path) not in rec.inspect_errors["not_fcs.fcs"]
+
+    def boom(path: Path) -> None:
+        raise OSError(f"cannot open {path} ({path.as_posix()})")
+
+    monkeypatch.setattr(registry, "load_sample", boom)
+    rec = inspect_dataset([bad], root)
+    msg = rec.inspect_errors["not_fcs.fcs"]
+    assert str(tmp_path) not in msg and tmp_path.as_posix() not in msg
+    assert msg.startswith("OSError:")
+
+
+def test_dataset_error_never_carries_absolute_paths(
+    client: httpx.Client, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def boom(entry: Any, dest_dir: Path, http: Any, api: str) -> None:
+        raise OSError(f"disk trouble at {dest_dir / 'x.part'}")
+
+    monkeypatch.setattr(registry, "_fetch", boom)
+    cfg = _write_config(
+        tmp_path / "datasets.yaml",
+        [{"id": "z", "name": "Z", "source": "zenodo", "record": "1"}],
+    )
+    out = build_registry(cfg, tmp_path / "data", False, client=client)
+    text = out.read_text(encoding="utf-8")
+    assert "disk trouble" in text
+    assert str(tmp_path) not in text and tmp_path.as_posix() not in text

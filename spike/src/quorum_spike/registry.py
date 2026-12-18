@@ -28,6 +28,7 @@ import httpx
 import yaml
 
 from quorum_flow.channels import normalize_channels
+from quorum_flow.errors import safe_message
 from quorum_flow.io.load import load_sample
 
 ZENODO_API = "https://zenodo.org/api/records"
@@ -215,7 +216,8 @@ def inspect_dataset(files: list[Path], root: Path | None = None) -> DatasetRecor
             sample = load_sample(path)
             channels = normalize_channels(sample.pnn, sample.pns)
         except Exception as exc:  # record every per-file problem, whatever its type
-            rec.inspect_errors[name] = f"{type(exc).__name__}: {exc}"
+            roots = [path.parent] + ([root] if root is not None else [])
+            rec.inspect_errors[name] = safe_message(exc, *roots)
             continue
         versions.add(sample.fcs_version)
         rec.event_counts[name] = int(sample.events.shape[0])
@@ -368,7 +370,7 @@ def _process(
         fetched = _fetch(entry, dest_dir, http, api)
         return _inspect_dir(base, dest_dir, fetched)
     except Exception as exc:  # a failing dataset is recorded, never fatal
-        return replace(base, status="failed", error=f"{type(exc).__name__}: {exc}")
+        return replace(base, status="failed", error=safe_message(exc, dest_dir, data_dir))
 
 
 def build_registry(
